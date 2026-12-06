@@ -94,19 +94,19 @@ async function published(repository, edits = {}) {
   );
 }
 
-test("auth has no unset fallback, expires and rejects changed credentials", () => {
+test("auth has no unset fallback, expires and rejects changed credentials", async () => {
   assert.equal(
     authConfigured({ ADMIN_PASSWORD: "password", AUTH_SECRET: "unset" }),
     false,
   );
-  assert.throws(() => sessionToken("unset"));
+  await assert.rejects(sessionToken("unset"));
   const secret = "s".repeat(32),
     expires = Date.now() + 10000,
-    token = sessionToken(secret, expires);
-  assert.equal(validSessionToken(token, secret), true);
-  assert.equal(validSessionToken(token, secret, expires), false);
-  assert.equal(validSessionToken(token, "x".repeat(32)), false);
-  assert.notEqual(sessionToken(secret, expires), token);
+    token = await sessionToken(secret, expires);
+  assert.equal(await validSessionToken(token, secret), true);
+  assert.equal(await validSessionToken(token, secret, expires), false);
+  assert.equal(await validSessionToken(token, "x".repeat(32)), false);
+  assert.notEqual(await sessionToken(secret, expires), token);
 });
 test("file repository survives instances and concurrent transactions", async () => {
   const dir = await mkdtemp(join(tmpdir(), "saltillo-store-"));

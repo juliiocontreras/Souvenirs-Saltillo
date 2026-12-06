@@ -1,3 +1,21 @@
+# Estado de producción — 14 de noviembre de 2026
+
+## Migración a Cloudflare (en curso, sin corte todavía)
+
+- Código adaptado a Cloudflare Workers con OpenNext 1.20.x en `main` (commit
+  local, sin push): driver HTTP de Neon, auth WebCrypto, webhook con
+  `constructEventAsync`, scraper JSON-LD por regex + `cheerio/slim` para OG,
+  sin `output: "standalone"` ni `maxDuration`. Suite 141 tests (137 pass,
+  4 skipped sin base Neon), `npm run build` y `npm run cf:build` en verde;
+  bundle del Worker 1,73 MB gzip.
+- **Pendiente antes del corte:** desplegar la preview con los secretos
+  reales y hacer el smoke test contra la base Neon real (byte a byte de
+  logos/fotos, checkout + webhook real, login admin, importación por link y
+  por lotes, monitor con el Worker existente). Sin `DATABASE_URL` real no se
+  pudo verificar en local.
+- Render Free sigue sirviendo `suvenirssaltillo.shop` hasta el corte
+  verificado; no se tocó el DNS.
+
 # Estado de producción — 25 de octubre de 2026
 
 - Tienda: https://suvenirssaltillo.shop; panel: https://suvenirssaltillo.shop/login.

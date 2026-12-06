@@ -126,19 +126,17 @@ export function validateLogo(bytes, name = "logo") {
   if (!bytes || bytes.length === 0 || bytes.length > LOGO_MAX_BYTES)
     throw new Error("El logo debe pesar hasta 1 MB.");
   let type;
-  const head = Buffer.from(bytes);
-  if (
-    head.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-  )
-    type = "image/png";
+  const head = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const startsWith = (magic) =>
+    magic.every((byte, index) => head[index] === byte);
+  const ascii = (start, length) =>
+    new TextDecoder().decode(head.subarray(start, start + length));
+  if (startsWith([137, 80, 78, 71, 13, 10, 26, 10])) type = "image/png";
   else if (head[0] === 255 && head[1] === 216 && head[2] === 255)
     type = "image/jpeg";
-  else if (
-    head.subarray(0, 4).toString() === "RIFF" &&
-    head.subarray(8, 12).toString() === "WEBP"
-  )
+  else if (ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP")
     type = "image/webp";
-  else if (head.subarray(0, 5).toString() === "%PDF-") type = "application/pdf";
+  else if (ascii(0, 5) === "%PDF-") type = "application/pdf";
   else throw new Error("Adjunta un logo PNG, JPG, WebP o PDF.");
   return {
     name:

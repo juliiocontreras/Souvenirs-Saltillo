@@ -3,7 +3,6 @@ import { requireAdmin, jsonBody } from "../../../../lib/admin-auth.mjs";
 import { apiError } from "../../../../lib/api-response.mjs";
 import { catalogRepository } from "../../../../lib/catalog-store.mjs";
 import { addAlternative } from "../../../../lib/supplier-monitor.mjs";
-export const maxDuration = 120;
 export async function POST(request) {
   try {
     await requireAdmin(request, { write: true });

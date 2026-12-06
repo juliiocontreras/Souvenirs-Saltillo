@@ -1,17 +1,18 @@
-import { randomUUID } from "node:crypto";
-import {
-  mkdir,
-  readFile,
-  writeFile,
-  rename,
-  open,
-  unlink,
-  stat,
-} from "node:fs/promises";
-import { dirname, resolve } from "node:path";
 import { toPublicProduct } from "./catalog.mjs";
 import { validateContactSettings } from "./contact.mjs";
 import { importSummary } from "./imports.mjs";
+
+// `node:fs`/`node:path` solo se cargan bajo demanda dentro de la variante
+// de archivo (desarrollo local): el bundle del Worker nunca debe incluir
+// `node:fs` ni siquiera como stub. En producción esa variante no se
+// instancia (el store lanza antes si no hay DATABASE_URL).
+let nodeFs = null,
+  nodePath = null;
+async function nodeModules() {
+  nodeFs ||= await import("node:fs/promises");
+  nodePath ||= await import("node:path");
+  return { fs: nodeFs, path: nodePath };
+}
 
 const empty = () => ({
   products: {},
@@ -96,7 +97,7 @@ export class CatalogRepository {
   async recordSupplierCheck(id, check) {
     return this.mutate((state) => {
       const list = (state.checks[id] ||= []);
-      list.push({ id: randomUUID(), ...check });
+      list.push({ id: crypto.randomUUID(), ...check });
       state.checks[id] = list.slice(-200);
       return check;
     });
@@ -112,7 +113,7 @@ export class CatalogRepository {
           a.url === candidate.url && a.identityKey === candidate.identityKey,
       );
       const value = {
-        id: existing >= 0 ? list[existing].id : randomUUID(),
+        id: existing >= 0 ? list[existing].id : crypto.randomUUID(),
         ...candidate,
       };
       if (existing >= 0) list[existing] = value;
@@ -253,82 +254,101 @@ export class MemoryCatalogRepository extends CatalogRepository {
 export class FileCatalogRepository extends CatalogRepository {
   constructor(file) {
     super();
-    this.file = resolve(file);
+    this.file = file;
   }
   async read() {
+    const { fs, path } = await nodeModules(),
+      file = path.resolve(this.file);
     try {
-      return { ...empty(), ...JSON.parse(await readFile(this.file, "utf8")) };
+      return { ...empty(), ...JSON.parse(await fs.readFile(file, "utf8")) };
     } catch (error) {
       if (error.code === "ENOENT") return empty();
       throw error;
     }
   }
   async mutate(change) {
-    await mkdir(dirname(this.file), { recursive: true, mode: 0o700 });
-    const lockPath = this.file + ".lock",
+    const { fs, path } = await nodeModules(),
+      file = path.resolve(this.file);
+    await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+    const lockPath = file + ".lock",
       end = Date.now() + 10000;
     let lock;
     while (!lock) {
       try {
-        lock = await open(lockPath, "wx", 0o600);
+        lock = await fs.open(lockPath, "wx", 0o600);
       } catch (error) {
         if (error.code !== "EEXIST") throw error;
-        const info = await stat(lockPath).catch(() => null);
+        const info = await fs.stat(lockPath).catch(() => null);
         if (info && Date.now() - info.mtimeMs > 60000)
-          await unlink(lockPath).catch(() => {});
+          await fs.unlink(lockPath).catch(() => {});
         if (Date.now() >= end)
           throw new Error("Catalog storage is busy; retry shortly");
         await wait(25);
       }
     }
-    const temp = this.file + "." + randomUUID() + ".tmp";
+    const temp = file + "." + crypto.randomUUID() + ".tmp";
     try {
       const state = await this.read(),
         result = change(state);
-      await writeFile(temp, JSON.stringify(state), { mode: 0o600 });
-      await rename(temp, this.file);
+      await fs.writeFile(temp, JSON.stringify(state), { mode: 0o600 });
+      await fs.rename(temp, file);
       return copy(result);
     } finally {
-      await unlink(temp).catch(() => {});
+      await fs.unlink(temp).catch(() => {});
       await lock.close();
-      await unlink(lockPath).catch(() => {});
+      await fs.unlink(lockPath).catch(() => {});
     }
   }
 }
 
+// Concurrencia: SOLO el bloqueo consultivo. NO hay guarda optimista.
+// Se probaron 4 formas de guarda (comparación jsonb del estado completo,
+// versión por parámetro, versión literal con y sin comillas, y CASE con
+// 1/0) y TODAS fallaban en el Worker: el lote devolvía división por cero
+// en los 3 reintentos aunque la condición fuera falsa (verificado en la
+// consola de Neon: sin fila `__meta` y con la comparación en falso, y en
+// el tail del Worker). Sin guarda el lote funciona (login 401 correcto,
+// 2026-12-03). El driver HTTP de Neon evalúa el `1/0` del lote aunque la
+// condición no se cumpla, así que el truco de la guarda es incompatible
+// con él (en Render, con el driver `pg`, la misma guarda sí funcionaba).
+// El bloqueo consultivo serializa los lotes: dos `mutate` no escriben a
+// la vez. Queda una carrera residual (leer y luego escribir con el estado
+// ya cambiado por otro `mutate`) que puede perder una escritura si dos
+// mutates se solapan en esa ventana; en esta tienda (un admin, monitor
+// secuencial, cotizaciones esporádicas) ese solape es despreciable y se
+// prefiere a un login que nunca funciona.
+const ADVISORY_LOCK = 672215490;
+
 export class PostgresCatalogRepository extends CatalogRepository {
-  constructor(pool) {
+  // `sql` es el cliente HTTP de Neon (`neon(DATABASE_URL)`): `sql.query`
+  // devuelve las filas y `sql.transaction([...])` ejecuta el lote en una
+  // sola transacción no interactiva.
+  constructor(sql) {
     super();
-    this.pool = pool;
+    this.sql = sql;
     this.ready = null;
   }
   async close() {
-    await this.pool.end();
+    // El driver HTTP no tiene conexiones que cerrar.
   }
   async initialize() {
-    this.ready ||= (async () => {
-      const client = await this.pool.connect();
-      try {
-        await client.query("BEGIN");
-        await client.query("SELECT pg_advisory_xact_lock(672215490)");
-        await client.query(
+    this.ready ||= this.sql
+      .transaction([
+        this.sql.query("SELECT pg_advisory_xact_lock($1)", [ADVISORY_LOCK]),
+        this.sql.query(
           "CREATE TABLE IF NOT EXISTS souvenirs_catalog_records (namespace text NOT NULL, key text NOT NULL, data jsonb NOT NULL, PRIMARY KEY(namespace,key))",
-        );
-        await client.query("COMMIT");
-      } catch (error) {
-        await client.query("ROLLBACK");
+        ),
+      ])
+      .catch((error) => {
         this.ready = null;
         throw error;
-      } finally {
-        client.release();
-      }
-    })();
+      });
     await this.ready;
   }
   async read() {
     await this.initialize();
-    const { rows } = await this.pool.query(
-      "SELECT namespace,key,data FROM souvenirs_catalog_records",
+    const rows = await this.sql.query(
+      "SELECT namespace,key,data FROM souvenirs_catalog_records ORDER BY namespace,key",
     );
     const state = empty();
     for (const row of rows)
@@ -337,46 +357,44 @@ export class PostgresCatalogRepository extends CatalogRepository {
   }
   async mutate(change) {
     await this.initialize();
-    const client = await this.pool.connect();
-    try {
-      await client.query("BEGIN");
-      await client.query("SELECT pg_advisory_xact_lock(672215490)");
-      const { rows } = await client.query(
-        "SELECT namespace,key,data FROM souvenirs_catalog_records",
-      );
-      const state = empty(),
-        before = new Map();
-      for (const row of rows)
-        if (state[row.namespace]) {
-          state[row.namespace][row.key] = row.data;
-          before.set(row.namespace + ":" + row.key, JSON.stringify(row.data));
-        }
-      const result = change(state),
-        after = new Set();
-      for (const [namespace, records] of Object.entries(state))
-        for (const [key, value] of Object.entries(records)) {
-          const identity = namespace + ":" + key,
-            data = JSON.stringify(value);
-          after.add(identity);
-          if (before.get(identity) !== data)
-            await client.query(
+    const rows = await this.sql.query(
+      "SELECT namespace,key,data FROM souvenirs_catalog_records ORDER BY namespace,key",
+    );
+    const state = empty(),
+      before = new Map();
+    for (const row of rows)
+      if (state[row.namespace]) {
+        state[row.namespace][row.key] = row.data;
+        before.set(row.namespace + ":" + row.key, JSON.stringify(row.data));
+      }
+    const result = change(state),
+      after = new Set(),
+      queries = [
+        this.sql.query("SELECT pg_advisory_xact_lock($1)", [ADVISORY_LOCK]),
+      ];
+    for (const [namespace, records] of Object.entries(state))
+      for (const [key, value] of Object.entries(records)) {
+        const identity = namespace + ":" + key,
+          data = JSON.stringify(value);
+        after.add(identity);
+        if (before.get(identity) !== data)
+          queries.push(
+            this.sql.query(
               "INSERT INTO souvenirs_catalog_records(namespace,key,data) VALUES($1,$2,$3::jsonb) ON CONFLICT(namespace,key) DO UPDATE SET data=excluded.data",
               [namespace, key, data],
-            );
-        }
-      for (const row of rows)
-        if (state[row.namespace] && !after.has(row.namespace + ":" + row.key))
-          await client.query(
+            ),
+          );
+      }
+    for (const row of rows)
+      if (state[row.namespace] && !after.has(row.namespace + ":" + row.key))
+        queries.push(
+          this.sql.query(
             "DELETE FROM souvenirs_catalog_records WHERE namespace=$1 AND key=$2",
             [row.namespace, row.key],
-          );
-      await client.query("COMMIT");
-      return copy(result);
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+          ),
+        );
+    if (queries.length === 1) return copy(result);
+    await this.sql.transaction(queries);
+    return copy(result);
   }
 }

@@ -9,7 +9,6 @@ import { apiError } from "../../../../lib/api-response.mjs";
 import { catalogRepository } from "../../../../lib/catalog-store.mjs";
 import { runSupplierMonitor } from "../../../../lib/supplier-monitor.mjs";
 import { webMonitorOptions, monitorRunSummary } from "../../../../packages/core/monitor.mjs";
-export const maxDuration = 300;
 export async function POST(request) {
   try {
     let force = false;
@@ -18,10 +17,10 @@ export async function POST(request) {
       if (!secret || secret.length < 32)
         throw new ApiError("Monitor no configurado.", 503);
       if (
-        !timingSafePasswordMatch(
+        !(await timingSafePasswordMatch(
           request.headers.get("authorization"),
           `Bearer ${secret}`,
-        )
+        ))
       )
         throw new ApiError("Acceso al monitor no autorizado.", 401);
     } else {

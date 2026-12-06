@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import pg from "pg";
+import { neon } from "@neondatabase/serverless";
 import { MemoryCatalogRepository } from "../packages/core/repository.mjs";
 import {
   StateOrderRepository,
@@ -69,13 +69,10 @@ test("StateOrderRepository records each Stripe event only once", async () => {
 
 test(
   "PostgresOrderRepository persists orders and dedupes Stripe events",
-  { skip: !process.env.TEST_DATABASE_URL },
+  { skip: !process.env.TEST_NEON_DATABASE_URL },
   async () => {
-    const pool = new pg.Pool({
-        connectionString: process.env.TEST_DATABASE_URL,
-        max: 2,
-      }),
-      orders = new PostgresOrderRepository(pool);
+    const sql = neon(process.env.TEST_NEON_DATABASE_URL),
+      orders = new PostgresOrderRepository(sql);
     try {
       await orders.initialize();
       const saved = await orders.saveOrder(paidOrder("cs_pg_1"));
@@ -109,10 +106,11 @@ test(
         await orders.recordStripeEvent("evt_pg_1", "checkout.session.completed"),
         false,
       );
-      await pool.query("DELETE FROM souvenirs_orders WHERE data->>'stripeSessionId' LIKE 'cs_pg_%'");
-      await pool.query("DELETE FROM souvenirs_stripe_events WHERE id LIKE 'evt_pg_%'");
+      await sql.query("DELETE FROM souvenirs_orders WHERE data->>'stripeSessionId' LIKE 'cs_pg_%'");
+      await sql.query("DELETE FROM souvenirs_stripe_events WHERE id LIKE 'evt_pg_%'");
     } finally {
-      await pool.end();
+      await sql.query("DELETE FROM souvenirs_orders WHERE data->>'stripeSessionId' LIKE 'cs_pg_%'");
+      await sql.query("DELETE FROM souvenirs_stripe_events WHERE id LIKE 'evt_pg_%'");
     }
   },
 );

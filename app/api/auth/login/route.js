@@ -13,7 +13,6 @@ import {
 } from "../../../../lib/admin-auth.mjs";
 import { catalogRepository } from "../../../../lib/catalog-store.mjs";
 import { apiError } from "../../../../lib/api-response.mjs";
-export const runtime = "nodejs";
 export async function POST(request) {
   try {
     assertOrigin(request);
@@ -30,7 +29,7 @@ export async function POST(request) {
         "Demasiados intentos. Vuelve a intentarlo en 15 minutos.",
         429,
       );
-    if (!timingSafePasswordMatch(password, process.env.ADMIN_PASSWORD))
+    if (!(await timingSafePasswordMatch(password, process.env.ADMIN_PASSWORD)))
       throw new ApiError("Contraseña incorrecta.", 401);
     const token = await newSession();
     await catalogRepository.mutate((state) => {

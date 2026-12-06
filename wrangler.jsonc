@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "souvenirs-saltillo",
+  "compatibility_date": "2025-05-05",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "main": ".open-next/worker.js",
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Variables NO secretas. Los secretos (DATABASE_URL, ADMIN_PASSWORD,
+  // AUTH_SECRET, MONITOR_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+  // SEARCH_API_KEY) van con `wrangler secret put` o en el dashboard de
+  // Cloudflare, nunca en este archivo ni en el repo.
+  // APP_ORIGIN debe ser el origen público exacto del despliegue; en previews
+  // de Pages cada despliegue tiene su propio origen (ver riesgo R7 en
+  // docs/deployment.md): para probar el login de admin en una preview hay
+  // que fijar APP_ORIGIN a la URL de esa preview.
+  "vars": {
+    "APP_ORIGIN": "https://suvenirssaltillo.shop",
+    "DEFAULT_MARGIN_PERCENT": "40",
+    "SHIPPING_FLAT_RATE_MXN_CENTS": "15000",
+    "SEARCH_PROVIDER": "tavily",
+    "SEARCH_MONTHLY_LIMIT": "900",
+    "MONITOR_BATCH_SIZE": "1",
+    "MONITOR_WEB_MODE": "light",
+    "MONITOR_SCHEDULER_CONFIGURED": "false"
+  }
+}

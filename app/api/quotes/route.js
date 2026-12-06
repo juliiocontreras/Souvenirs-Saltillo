@@ -4,7 +4,6 @@ import { apiError } from "../../../lib/api-response.mjs";
 import { catalogRepository } from "../../../lib/catalog-store.mjs";
 import { quoteRepository } from "../../../lib/quote-store.mjs";
 import { receiveQuote } from "../../../lib/quote-service.mjs";
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function POST(request) {
   try {

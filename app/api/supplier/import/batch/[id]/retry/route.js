@@ -4,7 +4,6 @@ import { apiError } from "../../../../../../../lib/api-response.mjs";
 import { catalogRepository } from "../../../../../../../lib/catalog-store.mjs";
 import { processBatchItem } from "../../../../../../../lib/catalog-service.mjs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
 // Reintenta un enlace de la cola que falló, sin duplicar.
 export async function POST(request, { params }) {
   try {

@@ -1,4 +1,3 @@
-import { lookup } from "node:dns/promises";
 import ipaddr from "ipaddr.js";
 export function isPublicAddress(address) {
   try {
@@ -38,7 +37,16 @@ export function assertPublicSupplierUrl(value) {
   u.hash = "";
   return u;
 }
-export async function resolvePublicSupplier(value, resolver = lookup) {
+// Sin `node:dns` en Workers no hay lookup ni pinning de IP: la validación
+// mira el nombre y la conexión la hace el `fetch` global, protegido por el
+// flag `global_fetch_strictly_public` (el runtime rechaza IPs privadas,
+// loopback y link-local al conectar). El parámetro `resolver` se conserva
+// solo como gancho de tests; por defecto no se resuelve nada.
+// Riesgo residual (TOCTOU / DNS rebinding): un nombre validado como público
+// puede resolver a una IP distinta en el momento de conectar; el flag lo
+// mitiga en la conexión real, pero no hay forma de eliminarlo del todo sin
+// un egress proxy. Ver docs/deployment.md.
+export async function resolvePublicSupplier(value, resolver = null) {
   const url = assertPublicSupplierUrl(value),
     hostname = url.hostname.replace(/^\[|\]$/g, "");
   const addresses = ipaddr.isValid(hostname)
@@ -48,9 +56,11 @@ export async function resolvePublicSupplier(value, resolver = lookup) {
           family: ipaddr.parse(hostname).kind() === "ipv4" ? 4 : 6,
         },
       ]
-    : await resolver(hostname, { all: true, verbatim: true });
+    : resolver
+      ? await resolver(hostname, { all: true, verbatim: true })
+      : [];
   if (
-    !addresses.length ||
+    addresses.length &&
     addresses.some((item) => !isPublicAddress(item.address))
   )
     throw new Error("El proveedor resuelve a una red restringida.");

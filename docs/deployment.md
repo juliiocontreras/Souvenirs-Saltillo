@@ -17,6 +17,72 @@ El dominio indicado es `suvenirssaltillo.shop`, administrado en GoDaddy. Ver
 
 Sin `DATABASE_URL`, desarrollo conserva catálogo, sesiones e historial en `.data/catalog.json`, con escritura atómica y lock entre procesos. No guardar ese archivo en Git ni compartirlo como evidencia. Para migrar datos locales a PostgreSQL debe ejecutarse una migración revisada; configurar la base no copia datos automáticamente.
 
+## Hosting de Cloudflare (destino actual, desde 2026-11-14)
+
+La tienda se despliega con OpenNext (`@opennextjs/cloudflare` 1.20.x) como
+Worker con assets estáticos (`wrangler deploy`), **por CLI con wrangler 4.x**.
+No usar la integración Git de Pages: compila con un wrangler 3.114 fijado que
+rompe OpenNext ≥ 1.19. El dominio `suvenirssaltillo.shop` se asocia al Worker
+en el dashboard de Cloudflare; no se toca el DNS en este cambio.
+
+```bash
+npm run cf:build    # opennextjs-cloudflare build  (genera .open-next/)
+npm run cf:preview  # opennextjs-cloudflare preview (preview local con wrangler)
+npm run cf:deploy   # build + opennextjs-cloudflare deploy (Workers)
+```
+
+Archivos: `open-next.config.ts` (así, con guion: es el nombre que exige el
+adaptador 1.20.x) con `defineCloudflareConfig()` por defecto, y
+`wrangler.jsonc` (`name: souvenirs-saltillo`, `compatibility_date`
+2025-05-05, flags `nodejs_compat` y `global_fetch_strictly_public`). Las
+variables no secretas van en `vars` de `wrangler.jsonc`; los secretos
+(`DATABASE_URL`, `ADMIN_PASSWORD`, `AUTH_SECRET`, `MONITOR_SECRET`,
+`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SEARCH_API_KEY`) solo con
+`wrangler secret put` o en el dashboard, nunca en el repo.
+
+- **Base de datos:** la misma Neon (`DATABASE_URL` sin cambios), con el
+  driver HTTP `@neondatabase/serverless` en vez de `pg` (TCP). Sin pool ni
+  sesiones. Las escrituras del catálogo usan una transacción por lotes con
+  `pg_advisory_xact_lock` y SIN guarda optimista: se probaron 4 formas de
+  guarda (`1/0` condicional, por parámetro, literal y CASE) y todas
+  fallaban en el Worker aunque la condición fuera falsa — el driver HTTP
+  de Neon evalúa el `1/0` del lote siempre. El bloqueo serializa los
+  lotes; queda una carrera residual (leer y escribir con el estado ya
+  cambiado) despreciable en esta tienda. Los logos y fotos (`bytea`) se
+  normalizan en `packages/core/bytes.mjs`.
+- **Auth:** WebCrypto global; el formato de token no cambia y las sesiones
+  en Neon sobreviven a la migración.
+- **Stripe:** el cliente usa `createFetchHttpClient()` y el webhook verifica
+  con `await constructEventAsync(...)` (la API síncrona no funciona en
+  Workers). El endpoint del webhook en Stripe debe re-apuntarse a la nueva
+  URL; las previews no reciben webhooks reales.
+- **Scraper:** JSON-LD por escaneo de string (regex); `cheerio/slim` solo
+  para el fallback Open Graph en páginas ≤ 64 KB (el `cheerio` completo
+  arrastra `undici` y su `webidl` referencia el global `MessagePort`,
+  inexistente en Workers). Tope de descarga de ficha: 1 MB.
+- **Fetch a proveedores:** `fetch` global, sin pinning DNS, proxy ni CA
+  propia. La protección SSRF es `assertPublicSupplierUrl` + el flag
+  `global_fetch_strictly_public`. Riesgo residual documentado en
+  `packages/core/url-safety.mjs` (TOCTOU / DNS rebinding).
+- **Monitor:** modo `light` + `batchSize: 1` (una revisión por invocación);
+  sin `maxDuration` (Workers no lo soporta). El drenaje lo hace el Worker
+  `ops/cloudflare-monitor` existente; activarlo solo tras verificar el
+  backend nuevo y desactivar los otros schedulers.
+- **Previews:** cada despliegue tiene su propio origen; `APP_ORIGIN` debe
+  fijarse a la URL de la preview o el login de admin fallará en ella
+  (`assertOrigin` no se relaja).
+- **Límites verificados en local:** bundle del Worker 1,73 MB gzip (límite
+  10 MB). `wrangler deploy --dry-run` lo confirma sin desplegar.
+- **Rollback:** Render/BasicDeploy se mantienen hasta 24–48 h de producción
+  estable en Cloudflare; `render.yaml`, `netlify.toml` y los scripts de
+  `ops/` se retiran solo tras el corte verificado.
+
+El CI (`.github/workflows/ci.yml`) corre la suite, `npm run build` y
+`npm run cf:build` en cada push/PR, y despliega a producción en `main`
+cuando existan los secretos `CLOUDFLARE_API_TOKEN` y
+`CLOUDFLARE_ACCOUNT_ID`. Los archivos de workflow no se pueden subir por
+API: si este cambio llegó por otro medio, hay que aplicar `ci.yml` a mano.
+
 ## Hosting de Next.js
 
 ### BasicDeploy: paquete standalone
@@ -91,7 +157,7 @@ Variables del servidor:
 | `SEARCH_MONTHLY_LIMIT` | Consultas reservadas por mes UTC de esta tienda, de 0 a 900; predeterminado 900. |
 | `MONITOR_BATCH_SIZE` | Enlaces por lote, predeterminado 2 y máximo 5. |
 
-El adaptador crea `souvenirs_catalog_records` en la base del proyecto. El rol del servidor necesita permisos para crear esa tabla inicialmente y operar sus registros. Ver `database-schema.sql`. El pool, los locks transaccionales y las consultas quedan exclusivamente en servidor.
+El adaptador crea `souvenirs_catalog_records` en la base del proyecto. El rol del servidor necesita permisos para crear esa tabla inicialmente y operar sus registros. Ver `database-schema.sql`. En Cloudflare no hay pool TCP: el driver HTTP de Neon ejecuta las consultas y las escrituras del catálogo van en una transacción por lotes con lock consultivo y sin guarda optimista (ver la sección de Cloudflare).
 
 Para un servidor Node con volumen durable, `CATALOG_DATA_FILE` puede sustituir a PostgreSQL. En producción, si falta tanto PostgreSQL como un archivo explícito, las operaciones no empiezan a guardar datos en memoria ni en un disco temporal de forma silenciosa.
 
@@ -106,7 +172,7 @@ Una vez que el sitio y la base funcionen, configurar estos **secrets del reposit
 
 El workflow `Supplier monitor` ya apunta al endpoint implementado. Programa `17 */4 * * *` en UTC: **02:17, 06:17, 10:17, 14:17, 18:17 y 22:17 en Saltillo/Ciudad de México**. GitHub puede retrasar una ejecución; los timestamps pendientes y los resultados quedan en la base.
 
-El workflow procesa lotes hasta terminar, con límite de 30 minutos/100 lotes y reporte de pendientes. La ruta necesita hasta 300 segundos por solicitud. El hosting debe permitir ese tiempo; algunos planes requieren ajustar lotes o usar un worker persistente. No se anuncia monitoreo activo solo porque haya un cron en el repositorio.
+El workflow procesa lotes hasta terminar, con límite de 30 minutos/100 lotes y reporte de pendientes. La ruta del monitor corre en modo `light` (una revisión por invocación, sin `maxDuration` en Workers). El hosting debe permitir ese tiempo; algunos planes requieren ajustar lotes o usar un worker persistente. No se anuncia monitoreo activo solo porque haya un cron en el repositorio.
 
 Ejecutar primero `workflow_dispatch` desde Actions. Verificar que se complete y que el panel muestre una ejecución real. El monitor revisa enlaces principales y alternativas, conserva los datos aprobados y registra observaciones. Cambios de precio, contenido, entrega o moneda se aprueban mediante reimportación; ningún proveedor se sustituye automáticamente.
 
@@ -117,7 +183,7 @@ Como alternativa al workflow, usar `npm run monitor:suppliers` desde un cron o j
 ## Límites y validación con proveedores reales
 
 - El bot determinista usa JSON-LD y Open Graph. Páginas con JavaScript obligatorio, CAPTCHA o login necesitan API/feed o un adaptador autorizado; no se eluden controles del proveedor.
-- Verifica HTTP/HTTPS públicos, IPv4/IPv6, DNS, redirecciones, tiempos, tamaños y `robots.txt`. En salida directa fija la IP resuelta; cuando se usa un proxy confiable, ese proxy también debe bloquear destinos privados y cambios de DNS. Conserva TLS y no reenvía claves de búsqueda por redirecciones.
+- Verifica HTTP/HTTPS públicos, IPv4/IPv6, DNS, redirecciones, tiempos, tamaños y `robots.txt`. En Workers no hay pinning de IP ni proxy: la validación es `assertPublicSupplierUrl` más el flag `global_fetch_strictly_public` del runtime (ver `packages/core/url-safety.mjs` para el riesgo residual TOCTOU). Conserva TLS y no reenvía claves de búsqueda por redirecciones.
 - Imágenes se aplican como URLs. Verificar permiso y funcionamiento del hotlink; alojar copias requiere conectar almacenamiento permanente. No se han añadido archivos ni credenciales del proveedor al repositorio.
 - Precio y moneda ausentes no se convierten en cero ni se infieren como MXN. Entrega ausente permanece pendiente; no se convierten divisas. El cálculo incluye costo unitario, flete, comisiones e impuesto configurados.
 - Alternativas se verifican por identificadores publicados (GTIN o marca/modelo y variante). Es una coincidencia de ficha, no una garantía de legitimidad del vendedor. Homologar cantidades, unidad, moneda, envío e impuestos antes de comparar costos.

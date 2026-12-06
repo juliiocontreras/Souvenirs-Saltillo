@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import pg from "pg";
+import { neon } from "@neondatabase/serverless";
 import {
   validateQuote,
   validateLogo,
@@ -180,13 +180,10 @@ test("submission rate limit rejects excess requests without adding another quote
 
 test(
   "Postgres quote metadata, status and attachment persist independently of catalog records",
-  { skip: !process.env.TEST_DATABASE_URL },
+  { skip: !process.env.TEST_NEON_DATABASE_URL },
   async () => {
-    const pool = new pg.Pool({
-        connectionString: process.env.TEST_DATABASE_URL,
-        max: 2,
-      }),
-      repository = new PostgresQuoteRepository(pool),
+    const sql = neon(process.env.TEST_NEON_DATABASE_URL),
+      repository = new PostgresQuoteRepository(sql),
       fields = valid();
     try {
       const receipt = await receiveQuote(
@@ -194,7 +191,7 @@ test(
         repository,
         new MemoryCatalogRepository(),
       );
-      const reopened = new PostgresQuoteRepository(pool);
+      const reopened = new PostgresQuoteRepository(sql);
       assert.equal(
         (await reopened.list()).find((q) => q.id === fields.id).reference,
         receipt.reference,
@@ -214,10 +211,9 @@ test(
         "Cotizada",
       );
     } finally {
-      await pool.query("DELETE FROM souvenirs_quote_requests WHERE id=$1", [
+      await sql.query("DELETE FROM souvenirs_quote_requests WHERE id=$1", [
         fields.id,
       ]);
-      await pool.end();
     }
   },
 );

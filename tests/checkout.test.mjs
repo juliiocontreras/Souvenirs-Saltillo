@@ -261,7 +261,9 @@ function mockStripe({ sessionUrl = "https://checkout.stripe.com/pay/test" } = {}
       },
     },
     webhooks: {
-      constructEvent: (body, signature) => {
+      // El servicio usa la API asíncrona (la síncrona no existe en
+      // Workers: SubtleCryptoProvider no funciona en contexto síncrono).
+      constructEventAsync: async (body, signature) => {
         if (signature !== "valid-signature") throw new Error("bad signature");
         return JSON.parse(body);
       },

@@ -3,6 +3,10 @@
 // propias (souvenirs_orders, souvenirs_stripe_events), fuera de las lecturas
 // del catálogo, con los datos en jsonb. La variante State usa el mismo
 // almacenamiento de estado que el catálogo en desarrollo y pruebas.
+// El cliente es el driver HTTP de Neon (`neon(DATABASE_URL)`): `sql.query`
+// devuelve las filas directamente. Se conserva el fix `$3::text` en
+// saveOrder: el driver serializa parámetros por JSON y el cast explícito
+// evita el error de tipo que rompía el upsert.
 import { orderReceipt } from "./orders.mjs";
 
 const copy = (value) => structuredClone(value);
@@ -57,16 +61,16 @@ export class StateOrderRepository {
 }
 
 export class PostgresOrderRepository {
-  constructor(pool) {
-    this.pool = pool;
+  constructor(sql) {
+    this.sql = sql;
     this.ready = null;
   }
   async initialize() {
     this.ready ||= Promise.all([
-      this.pool.query(
+      this.sql.query(
         "CREATE TABLE IF NOT EXISTS souvenirs_orders (id uuid PRIMARY KEY, data jsonb NOT NULL)",
       ),
-      this.pool.query(
+      this.sql.query(
         "CREATE TABLE IF NOT EXISTS souvenirs_stripe_events (id text PRIMARY KEY, data jsonb NOT NULL)",
       ),
     ]).catch((error) => {
@@ -77,7 +81,7 @@ export class PostgresOrderRepository {
   }
   async saveOrder(order) {
     await this.initialize();
-    const { rows } = await this.pool.query(
+    const rows = await this.sql.query(
       "INSERT INTO souvenirs_orders(id,data) VALUES($1,$2::jsonb) ON CONFLICT(id) DO UPDATE SET data = excluded.data || jsonb_build_object('createdAt', souvenirs_orders.data->>'createdAt', 'updatedAt', $3::text) RETURNING data",
       [order.id, JSON.stringify(order), new Date().toISOString()],
     );
@@ -85,7 +89,7 @@ export class PostgresOrderRepository {
   }
   async getOrder(id) {
     await this.initialize();
-    const { rows } = await this.pool.query(
+    const rows = await this.sql.query(
       "SELECT data FROM souvenirs_orders WHERE id=$1",
       [id],
     );
@@ -93,7 +97,7 @@ export class PostgresOrderRepository {
   }
   async getOrderBySession(sessionId) {
     await this.initialize();
-    const { rows } = await this.pool.query(
+    const rows = await this.sql.query(
       "SELECT data FROM souvenirs_orders WHERE data->>'stripeSessionId'=$1",
       [sessionId],
     );
@@ -101,15 +105,14 @@ export class PostgresOrderRepository {
   }
   async listOrders() {
     await this.initialize();
-    return (
-      await this.pool.query(
-        "SELECT data FROM souvenirs_orders ORDER BY data->>'createdAt' DESC LIMIT 200",
-      )
-    ).rows.map(({ data }) => data);
+    const rows = await this.sql.query(
+      "SELECT data FROM souvenirs_orders ORDER BY data->>'createdAt' DESC LIMIT 200",
+    );
+    return rows.map(({ data }) => data);
   }
   async hasStripeEvent(eventId) {
     await this.initialize();
-    const { rows } = await this.pool.query(
+    const rows = await this.sql.query(
       "SELECT 1 FROM souvenirs_stripe_events WHERE id=$1",
       [eventId],
     );
@@ -117,7 +120,7 @@ export class PostgresOrderRepository {
   }
   async recordStripeEvent(eventId, type) {
     await this.initialize();
-    const { rows } = await this.pool.query(
+    const rows = await this.sql.query(
       "INSERT INTO souvenirs_stripe_events(id,data) VALUES($1,$2::jsonb) ON CONFLICT(id) DO NOTHING RETURNING id",
       [
         eventId,

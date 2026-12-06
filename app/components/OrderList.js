@@ -1,11 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { formatMxnCents } from "../../packages/core/cart.mjs";
-
-// Etiquetas de estado del pedido (el mapa vive en packages/core/orders.mjs
-// para el servidor; aquí se repite porque ese módulo usa node:crypto y no
-// se puede importar en un componente cliente).
-const ORDER_STATUS_LABELS = { paid: "Pagado" };
+import { ORDER_STATUS_LABELS } from "../../packages/core/orders.mjs";
 
 // Bandeja de pedidos pagados con Stripe. Sigue el patrón de QuoteInbox:
 // carga desde /api/orders (solo admin) y muestra el estado, el total y el

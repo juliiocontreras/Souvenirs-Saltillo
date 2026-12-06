@@ -2,7 +2,6 @@
 // publicado, construcción de la sesión de Checkout y del pedido que registra
 // el webhook. Sin dependencias de Next.js ni de la red: todo es testeable con
 // node --test y con un cliente de Stripe inyectado (ver lib/checkout-service.mjs).
-import { randomUUID } from "node:crypto";
 import { formatMxnCents, pesosToCents } from "./cart.mjs";
 
 export { formatMxnCents, pesosToCents };
@@ -216,7 +215,7 @@ export function snapshotStripeLineItems(stripeLineItems) {
 export function buildOrderFromSession(session, lineItems, existingId = null) {
   const now = new Date().toISOString();
   return {
-    id: existingId || randomUUID(),
+    id: existingId || crypto.randomUUID(),
     stripeSessionId: session?.id || "",
     stripePaymentIntent:
       typeof session?.payment_intent === "string"

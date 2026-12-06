@@ -7,7 +7,6 @@ import {
 import { apiError } from "../../../../lib/api-response.mjs";
 import { catalogRepository } from "../../../../lib/catalog-store.mjs";
 import { createImport } from "../../../../lib/catalog-service.mjs";
-export const maxDuration = 120;
 export async function GET(request) {
   try {
     await requireAdmin(request);
