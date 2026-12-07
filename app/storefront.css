@@ -967,6 +967,16 @@
   font-size: 14px;
   font-weight: 600;
 }
+.sf-price-note {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--sf-muted);
+  margin-top: 4px !important;
+}
+.sf-load-more {
+  display: flex;
+  margin: 4px auto 36px;
+}
 .sf-product-delivery {
   font-size: 10px;
   color: var(--sf-muted);

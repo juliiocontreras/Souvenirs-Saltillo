@@ -66,7 +66,7 @@ export default function Storefront({
       // Sin almacenamiento, el carrito solo vive en esta visita.
     }
   }, [cart, cartLoaded]);
-  function addToCart(product, qty = 1) {
+  function addToCart(product, qty = product?.minQuantity || 1) {
     if (
       typeof product?.publicPrice !== "number" ||
       !Number.isFinite(product.publicPrice) ||

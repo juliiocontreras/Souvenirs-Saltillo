@@ -39,6 +39,36 @@ Validación en `packages/core/manual-products.mjs`, servicio en
 `lib/catalog-service.mjs` (`createManualProduct`, `updateManualProduct`) y
 fotos en `packages/core/product-images.mjs` + `lib/product-images.mjs`.
 
+## Importación masiva de catálogo
+
+El panel incluye **Importación masiva de catálogo** para subir un archivo JSON
+con `sourceName`, `pricing` y `products`. El navegador envía lotes de 200 y el
+servidor admite hasta 250 productos por solicitud en
+`POST /api/supplier/import/bulk` (solo admin con escritura). La importación es
+idempotente por URL del proveedor + clave/SKU: repetir el archivo actualiza los
+mismos productos en vez de duplicarlos.
+
+Para catálogos con precio por volumen, `pricing` puede indicar
+`supplierPriceTier`, `minQuantity`, `maxQuantity`, `taxPercent` y
+`markupPercent`. El precio público se calcula en el servidor como
+`costo del rango × (1 + IVA) × (1 + markup)` y se redondea a centavos. Por
+ejemplo, Promocionales API se importa con el costo sin IVA del rango 50–149,
+IVA de 16% y markup de 10%; el carrito y el checkout exigen mínimo 50 piezas y
+la ficha aclara que la impresión se cotiza aparte. Los productos sin costo
+válido, sin descripción o sin imagen quedan como borrador. Los productos
+masivos llevan `monitorExcluded: true` para que el monitor individual no intente
+revisar miles de fichas una por una.
+
+El mismo panel puede importar directamente dos catálogos conocidos mediante
+`POST /api/supplier/import/catalog`: Promocionales API desde su sitemap
+(`https://promocionalesapi.com/sitemap.xml`, 1,553 productos verificados el
+2026-12-07) y Enlace Publicidad desde su sitemap de productos (292 productos
+verificados el 2026-12-07). El servidor lee el sitemap, el panel procesa las
+fichas en lotes de 10 y cada ficha se extrae en el servidor. En Promocionales
+API se toma la fila de precio que inicia en 50 piezas (normalmente 50–99) como
+costo base para vender de 50 a 149 con IVA + 10%. Enlace no publica precios
+reales, así que sus productos quedan como borrador sin precio.
+
 ## Importación por lotes
 
 El panel incluye **Importar por lotes** en la sección de importación: se

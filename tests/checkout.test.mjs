@@ -124,6 +124,18 @@ test("resolveCartItems rejects missing, draft, unpriced and non-MXN products", (
   );
 });
 
+test("resolveCartItems enforces bulk minimum and maximum quantities", () => {
+  const bulk = { ...mug, minQuantity: 50, maxQuantity: 149 };
+  assert.throws(
+    () => resolveCartItems([{ id: "p-mug", qty: 49 }], [bulk]),
+    /mínimo de 50/,
+  );
+  assert.equal(
+    resolveCartItems([{ id: "p-mug", qty: 50 }], [bulk])[0].quantity,
+    50,
+  );
+});
+
 test("checkout line items use integer cents in MXN", () => {
   assert.deepEqual(
     buildCheckoutLineItems([

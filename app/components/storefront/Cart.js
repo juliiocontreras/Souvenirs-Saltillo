@@ -143,7 +143,9 @@ export default function Cart({
                         <button
                           type="button"
                           aria-label="Quitar una pieza"
-                          disabled={line.qty <= 1}
+                          disabled={
+                            line.qty <= (line.product?.minQuantity || 1)
+                          }
                           onClick={() =>
                             onSetQuantity(line.id, line.qty - 1)
                           }

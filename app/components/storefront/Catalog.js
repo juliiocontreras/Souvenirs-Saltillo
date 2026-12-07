@@ -44,7 +44,12 @@ export default function Catalog({
     subcategory,
   });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(48);
   const menuRef = useRef(null);
+  useEffect(() => {
+    setVisibleCount(48);
+  }, [category, subcategory, query, sort]);
+  const visibleProducts = filtered.slice(0, visibleCount);
   useEffect(() => {
     if (!menuOpen) return;
     function closeOutside(event) {
@@ -220,7 +225,7 @@ export default function Catalog({
         aria-atomic="true"
       >
         {products.length > 0
-          ? `${filtered.length} ${filtered.length === 1 ? "detalle" : "detalles"}${category !== "Todos" ? " · " + category : ""}${subcategory ? " · " + subcategory : ""}`
+          ? `${filtered.length} ${filtered.length === 1 ? "detalle" : "detalles"}${category !== "Todos" ? " · " + category : ""}${subcategory ? " · " + subcategory : ""}${filtered.length > visibleProducts.length ? ` · mostrando ${visibleProducts.length}` : ""}`
           : ""}
       </div>
       {!filtered.length && (
@@ -294,7 +299,7 @@ export default function Catalog({
       )}
       {filtered.length > 0 && (
         <div className="sf-product-grid">
-          {filtered.map((product) => {
+          {visibleProducts.map((product) => {
             const purchasable =
               typeof product.publicPrice === "number" &&
               Number.isFinite(product.publicPrice) &&
@@ -332,6 +337,9 @@ export default function Catalog({
                   </button>
                 </h3>
                 <p className="sf-product-price">{publicPriceLabel(product)}</p>
+                {product.pricingNote && (
+                  <p className="sf-price-note">{product.pricingNote}</p>
+                )}
                 <p className="sf-product-delivery">{deliveryLabel(product)}</p>
                 {purchasable ? (
                   <button
@@ -355,6 +363,15 @@ export default function Catalog({
             );
           })}
         </div>
+      )}
+      {filtered.length > visibleProducts.length && (
+        <button
+          type="button"
+          className="sf-button sf-button-outline sf-load-more"
+          onClick={() => setVisibleCount((value) => value + 48)}
+        >
+          Ver más detalles
+        </button>
       )}
     </section>
   );

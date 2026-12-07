@@ -2,9 +2,9 @@
 
 El modelo siguiente es conceptual. El runtime utiliza JSON con `camelCase` y la tabla `souvenirs_catalog_records`; no hay conversión automática desde tablas históricas. Ver [database-schema.sql](database-schema.sql).
 
-Campos operativos del runtime: `id`, `slug`, `title`, `description`, `category`, `publicPrice`, `supplierCost`, `currency`, `images`, `deliveryDays`, `deliveryMinDays`, `personalizationSupported`, `stockStatus`, `status` (`draft`/`published`), `supplierUrl`, `source` (`manual` en productos creados desde el panel; ausente en importados), `sourceKey`, `sourceIdentity`, `sourceOriginal`, `pricing`, `suggestedPrice`, `manualPublicPrice`, `overrides`, `evidence`, `conditionsConfirmed`, `sourceStatus` (`manual` en productos creados desde el panel), `sourceObservation`, `lastCheckedAt`, `nextCheckAt`, `createdAt` y `updatedAt`.
+Campos operativos del runtime: `id`, `slug`, `title`, `description`, `category`, `publicPrice`, `supplierCost`, `currency`, `images`, `deliveryDays`, `deliveryMinDays`, `personalizationSupported`, `stockStatus`, `status` (`draft`/`published`), `supplierUrl`, `supplierName`, `source` (`manual` en productos creados desde el panel; `bulk_catalog` en importación masiva; ausente en importados individuales), `sourceKey`, `sourceIdentity`, `sourceOriginal`, `pricing`, `suggestedPrice`, `manualPublicPrice`, `minQuantity`, `maxQuantity`, `pricingNote`, `monitorExcluded`, `overrides`, `evidence`, `conditionsConfirmed`, `sourceStatus` (`manual` en productos creados desde el panel), `sourceObservation`, `lastCheckedAt`, `nextCheckAt`, `createdAt` y `updatedAt`.
 
-La API pública proyecta solo identidad pública, categoría, descripción, precio, moneda, imágenes, entrega, personalización y disponibilidad. Costos, URLs de producto del proveedor, política de precio, originales, evidencia, borradores e historial quedan fuera de esa respuesta.
+La API pública proyecta solo identidad pública, categoría, descripción, precio, moneda, imágenes, entrega, personalización, disponibilidad, cantidades mínima/máxima y nota de precio. Costos, URLs de producto del proveedor, política de precio, originales, evidencia, borradores e historial quedan fuera de esa respuesta.
 
 Campos mínimos:
 

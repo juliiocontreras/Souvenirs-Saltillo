@@ -61,7 +61,10 @@ function Dialog({ titleId, onClose, className = "", children }) {
 }
 export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
   const [imageIndex, setImageIndex] = useState(0);
-  const [quantity, setQuantity] = useState(1);
+  const minQuantity = Number.isInteger(product.minQuantity)
+    ? product.minQuantity
+    : 1;
+  const [quantity, setQuantity] = useState(minQuantity);
   const images = product.images || [];
   const purchasable =
     typeof product.publicPrice === "number" &&
@@ -108,6 +111,9 @@ export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
           <p className="sf-eyebrow">{classificationLabel(product)}</p>
           <h2 id="product-dialog-title">{product.title}</h2>
           <p className="sf-detail-price">{publicPriceLabel(product)}</p>
+          {product.pricingNote && (
+            <p className="sf-price-note">{product.pricingNote}</p>
+          )}
           {product.personalizationSupported && (
             <p className="sf-personalizable">
               <Icon name="pencil" size={17} />
@@ -135,8 +141,10 @@ export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
                   <button
                     type="button"
                     aria-label="Quitar una pieza"
-                    disabled={quantity <= 1}
-                    onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+                    disabled={quantity <= minQuantity}
+                    onClick={() =>
+                      setQuantity((value) => Math.max(minQuantity, value - 1))
+                    }
                   >
                     −
                   </button>

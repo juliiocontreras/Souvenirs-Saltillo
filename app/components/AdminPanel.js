@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import ClassificationFields from "./ClassificationFields";
 import ProductClassificationEditor from "./ProductClassificationEditor";
 import ManualProductForm from "./ManualProductForm";
+import BulkCatalogImport from "./BulkCatalogImport";
 import QuoteInbox from "./QuoteInbox";
 import OrderList from "./OrderList";
 import ContactSettings from "./ContactSettings";
@@ -29,6 +30,7 @@ const statusNames = {
   rate_limited: "Límite del proveedor",
   incomplete: "Datos incompletos",
   manual: "Producto manual",
+  bulk_catalog: "Catálogo masivo",
   transient_error: "Error temporal",
   identity_review: "Variante por revisar",
   currency_review: "Moneda por revisar",
@@ -101,6 +103,8 @@ export default function AdminPanel({
     [intelligence, setIntelligence] = useState({}),
     [manualEdit, setManualEdit] = useState(null),
     [manualKey, setManualKey] = useState(0),
+    [catalogQuery, setCatalogQuery] = useState(""),
+    [catalogVisible, setCatalogVisible] = useState(100),
     [failure, setFailure] = useState(false);
   const previewRef = useRef(null),
     messageRef = useRef(null),
@@ -294,6 +298,18 @@ export default function AdminPanel({
       );
     });
   }
+  const catalogSearch = catalogQuery.trim().toLocaleLowerCase("es-MX");
+  const visibleCatalogProducts = products
+    .filter(
+      (product) =>
+        !catalogSearch ||
+        [product.title, product.sku, product.category, product.supplierName]
+          .filter(Boolean)
+          .join(" ")
+          .toLocaleLowerCase("es-MX")
+          .includes(catalogSearch),
+    )
+    .slice(0, catalogVisible);
   async function submitPreview(event) {
     event.preventDefault();
     const submitStatus = event.nativeEvent.submitter?.value || "draft";
@@ -360,6 +376,7 @@ export default function AdminPanel({
           <p className="eyebrow">Tu tienda</p>
           <nav aria-label="Secciones del panel">
             <a href="#importar">Importar producto</a>
+            <a href="#importacion-masiva">Importación masiva</a>
             <a href="#nuevo-producto">Nuevo producto</a>
             <a href="#catalogo">Catálogo</a>
             <a href="#pedidos">Pedidos</a>
@@ -650,6 +667,7 @@ export default function AdminPanel({
               </>
             )}
           </section>
+          <BulkCatalogImport onImported={refresh} />
           <section className="card" id="nuevo-producto" ref={manualRef}>
             <h2>{manualEdit ? "Editar producto" : "Nuevo producto"}</h2>
             <p className="muted">
@@ -957,6 +975,26 @@ export default function AdminPanel({
                 Actualizar
               </button>
             </div>
+            {products.length > 0 && (
+              <div className="card catalog-admin-tools">
+                <label className="field">
+                  Buscar en el catálogo
+                  <input
+                    type="search"
+                    value={catalogQuery}
+                    onChange={(event) => {
+                      setCatalogQuery(event.target.value);
+                      setCatalogVisible(100);
+                    }}
+                    placeholder="Nombre, clave, categoría o proveedor"
+                  />
+                </label>
+                <p className="muted small">
+                  Mostrando {visibleCatalogProducts.length} de {products.length}{" "}
+                  productos.
+                </p>
+              </div>
+            )}
             {!products.length && (
               <div className="card empty">
                 <h3>Tu primer producto empieza con un enlace o a mano</h3>
@@ -966,7 +1004,7 @@ export default function AdminPanel({
                 </p>
               </div>
             )}
-            {products.map((product) => (
+            {visibleCatalogProducts.map((product) => (
               <article className="card product-admin" key={product.id}>
                 <div className="section-heading">
                   <div>
@@ -1297,6 +1335,15 @@ export default function AdminPanel({
                 )}
               </article>
             ))}
+            {visibleCatalogProducts.length < products.length && (
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => setCatalogVisible((value) => value + 100)}
+              >
+                Ver 100 productos más
+              </button>
+            )}
           </section>
           <OrderList />
           <QuoteInbox />

@@ -105,6 +105,18 @@ export function resolveCartItems(requested, publicProducts) {
       problems.push(`“${product.title}” no está en MXN.`);
       continue;
     }
+    if (Number.isInteger(product.minQuantity) && qty < product.minQuantity) {
+      problems.push(
+        `“${product.title}” requiere un pedido mínimo de ${product.minQuantity} piezas.`,
+      );
+      continue;
+    }
+    if (Number.isInteger(product.maxQuantity) && qty > product.maxQuantity) {
+      problems.push(
+        `“${product.title}” tiene un máximo de ${product.maxQuantity} piezas por este precio.`,
+      );
+      continue;
+    }
     const unitPriceCents = pesosToCents(product.publicPrice);
     lines.push({
       id: product.id,

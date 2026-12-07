@@ -196,6 +196,19 @@ textarea {
   background: #eeece6;
   color: #20211f;
 }
+.bulk-import-button {
+  position: relative;
+  cursor: pointer;
+}
+.bulk-import-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.catalog-admin-tools {
+  margin-bottom: 16px;
+}
 .full {
   width: 100%;
 }

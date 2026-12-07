@@ -13,6 +13,9 @@ export function toPublicProduct(p) {
     deliveryMinDays: p.deliveryMinDays ?? null,
     personalizationSupported: Boolean(p.personalizationSupported),
     stockStatus: p.stockStatus || "unknown",
+    minQuantity: Number.isInteger(p.minQuantity) ? p.minQuantity : null,
+    maxQuantity: Number.isInteger(p.maxQuantity) ? p.maxQuantity : null,
+    pricingNote: typeof p.pricingNote === "string" ? p.pricingNote : "",
   };
 }
 export function findAlternativeQuery(p) {
