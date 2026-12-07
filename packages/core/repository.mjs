@@ -355,6 +355,49 @@ export class PostgresCatalogRepository extends CatalogRepository {
       if (state[row.namespace]) state[row.namespace][row.key] = row.data;
     return state;
   }
+  async listProducts() {
+    await this.initialize();
+    const rows = await this.sql.query(
+      "SELECT key,data FROM souvenirs_catalog_records WHERE namespace=$1 ORDER BY key",
+      ["products"],
+    );
+    return rows
+      .map((row) => row.data)
+      .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  }
+  async getProduct(id) {
+    if (typeof id !== "string" || !id) return null;
+    await this.initialize();
+    const rows = await this.sql.query(
+      "SELECT data FROM souvenirs_catalog_records WHERE namespace=$1 AND key=$2",
+      ["products", id],
+    );
+    return rows[0]?.data || null;
+  }
+  async findProductsBySourceKeys(sourceKeys) {
+    if (!sourceKeys.length) return [];
+    await this.initialize();
+    const placeholders = sourceKeys.map((_, index) => `$${index + 2}`).join(",");
+    const rows = await this.sql.query(
+      `SELECT key,data FROM souvenirs_catalog_records WHERE namespace=$1 AND data->>'sourceKey' IN (${placeholders})`,
+      ["products", ...sourceKeys],
+    );
+    return rows.map((row) => row.data);
+  }
+  async saveProductsBulk(products) {
+    await this.initialize();
+    const queries = [
+      this.sql.query("SELECT pg_advisory_xact_lock($1)", [ADVISORY_LOCK]),
+      ...products.map((product) =>
+        this.sql.query(
+          "INSERT INTO souvenirs_catalog_records(namespace,key,data) VALUES($1,$2,$3::jsonb) ON CONFLICT(namespace,key) DO UPDATE SET data=excluded.data",
+          ["products", product.id, JSON.stringify(product)],
+        ),
+      ),
+    ];
+    await this.sql.transaction(queries);
+    return products;
+  }
   async mutate(change) {
     await this.initialize();
     const rows = await this.sql.query(

@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MemoryCatalogRepository } from "../packages/core/repository.mjs";
+import {
+  MemoryCatalogRepository,
+  PostgresCatalogRepository,
+} from "../packages/core/repository.mjs";
+import { FakeNeonSql } from "./neon-fake.mjs";
 import {
   bulkPublicPrice,
   importBulkCatalog,
@@ -73,4 +77,27 @@ test("bulk import is idempotent by supplier URL and SKU", async () => {
   assert.equal(second.updated, 1);
   assert.equal((await repository.listProducts()).length, 1);
   assert.equal((await repository.listPublicProducts())[0].publicPrice, 76.56);
+});
+
+test("Postgres bulk import upserts only the chunk without reading full state", async () => {
+  const fake = new FakeNeonSql();
+  const repository = new PostgresCatalogRepository(fake);
+  await importBulkCatalog(repository, {
+    sourceName: "Promocionales API",
+    products: [priced],
+  });
+  const second = await importBulkCatalog(repository, {
+    sourceName: "Promocionales API",
+    products: [{ ...priced, supplierCost: 60 }],
+  });
+  assert.equal(second.updated, 1);
+  assert.equal((await repository.listProducts()).length, 1);
+  assert.equal((await repository.listPublicProducts())[0].publicPrice, 76.56);
+  const queries = fake.batches.flat().map((query) => query.text);
+  assert.equal(
+    queries.some((text) =>
+      text.startsWith("SELECT namespace,key,data FROM souvenirs_catalog_records"),
+    ),
+    false,
+  );
 });

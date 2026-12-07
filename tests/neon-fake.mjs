@@ -91,6 +91,22 @@ export class FakeNeonSql {
     if (text.startsWith("SELECT pg_advisory_xact_lock"))
       return [{ pg_advisory_xact_lock: true }];
     if (text.startsWith("CREATE TABLE IF NOT EXISTS")) return [];
+    if (text.startsWith("SELECT key,data FROM souvenirs_catalog_records WHERE namespace=$1 AND data->>'sourceKey' IN")) {
+      const sourceKeys = new Set(params.slice(1));
+      return [...this.catalog.entries()]
+        .filter(([identity, data]) => identity.startsWith(params[0] + ":") && sourceKeys.has(data.sourceKey))
+        .map(([identity, data]) => ({ key: identity.slice(params[0].length + 1), data }));
+    }
+    if (text.startsWith("SELECT key,data FROM souvenirs_catalog_records WHERE namespace=$1")) {
+      return [...this.catalog.entries()]
+        .filter(([identity]) => identity.startsWith(params[0] + ":"))
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([identity, data]) => ({ key: identity.slice(params[0].length + 1), data }));
+    }
+    if (text.startsWith("SELECT data FROM souvenirs_catalog_records WHERE namespace=$1 AND key=$2")) {
+      const data = this.catalog.get(params[0] + ":" + params[1]);
+      return data ? [{ data }] : [];
+    }
     if (text.startsWith("SELECT namespace,key,data FROM souvenirs_catalog_records")) {
       return [...this.catalog.entries()]
         .sort(([a], [b]) => (a < b ? -1 : 1))
