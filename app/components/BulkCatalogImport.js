@@ -16,15 +16,38 @@ async function postChunk(payload) {
 }
 
 async function postCatalog(payload) {
-  const response = await fetch("/api/supplier/import/catalog", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const result = await response.json();
-  if (!response.ok)
-    throw new Error(result.error || "No se pudo importar el catálogo.");
-  return result;
+  let lastError;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const response = await fetch("/api/supplier/import/catalog", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const text = await response.text();
+      let result = null;
+      try {
+        result = JSON.parse(text);
+      } catch {}
+      if (response.ok && result) return result;
+      lastError = new Error(
+        result?.error ||
+          `El servidor respondió HTTP ${response.status} sin un resultado válido.`,
+      );
+      if (response.status < 500 && result) {
+        lastError.nonRetryable = true;
+        throw lastError;
+      }
+    } catch (error) {
+      lastError = error;
+      if (error.nonRetryable) throw error;
+    }
+    if (attempt < 3)
+      await new Promise((resolve) =>
+        setTimeout(resolve, 1000 * 2 ** attempt),
+      );
+  }
+  throw lastError || new Error("No se pudo importar el catálogo.");
 }
 
 export default function BulkCatalogImport({ onImported }) {
@@ -46,29 +69,37 @@ export default function BulkCatalogImport({ onImported }) {
         drafts: 0,
         skipped: 0,
       };
+      let failedBatches = 0;
       for (let start = 0; start < plan.entries.length; start += 10) {
         const entries = plan.entries.slice(start, start + 10);
         setMessage(
           `Importando ${label}: ${Math.min(start + entries.length, plan.total)} de ${plan.total}…`,
         );
-        const result = await postCatalog({
-          action: "import",
-          source,
-          entries,
-          pricing: {
-            taxPercent: 16,
-            markupPercent: 10,
-            minQuantity: 50,
-            maxQuantity: 149,
-            supplierPriceTier: "50-99",
-            supplierPriceExcludesTax: true,
-            supplierPriceExcludesPrinting: true,
-          },
-        });
+        let result;
+        try {
+          result = await postCatalog({
+            action: "import",
+            source,
+            entries,
+            pricing: {
+              taxPercent: 16,
+              markupPercent: 10,
+              minQuantity: 50,
+              maxQuantity: 149,
+              supplierPriceTier: "50-99",
+              supplierPriceExcludesTax: true,
+              supplierPriceExcludesPrinting: true,
+            },
+          });
+        } catch {
+          failedBatches++;
+          totals.skipped += entries.length;
+          continue;
+        }
         for (const key of Object.keys(totals)) totals[key] += result[key] || 0;
       }
       setMessage(
-        `${label} importado: ${totals.imported} productos (${totals.published} publicados, ${totals.drafts} borradores, ${totals.skipped} omitidos).`,
+        `${label} importado: ${totals.imported} productos (${totals.published} publicados, ${totals.drafts} borradores, ${totals.skipped} omitidos${failedBatches ? `, ${failedBatches} lotes fallidos` : ""}).`,
       );
       await onImported?.();
     } catch (failure) {
