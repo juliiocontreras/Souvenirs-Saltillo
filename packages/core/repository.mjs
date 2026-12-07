@@ -398,6 +398,117 @@ export class PostgresCatalogRepository extends CatalogRepository {
     await this.sql.transaction(queries);
     return products;
   }
+  async getRecord(namespace, key) {
+    await this.initialize();
+    const rows = await this.sql.query(
+      "SELECT data FROM souvenirs_catalog_records WHERE namespace=$1 AND key=$2",
+      [namespace, key],
+    );
+    return rows[0]?.data || null;
+  }
+  async listNamespace(namespace) {
+    await this.initialize();
+    const rows = await this.sql.query(
+      "SELECT key,data FROM souvenirs_catalog_records WHERE namespace=$1 ORDER BY key",
+      [namespace],
+    );
+    return rows.map((row) => row.data);
+  }
+  async saveRecord(namespace, key, value) {
+    await this.initialize();
+    await this.sql.transaction([
+      this.sql.query("SELECT pg_advisory_xact_lock($1)", [ADVISORY_LOCK]),
+      this.sql.query(
+        "INSERT INTO souvenirs_catalog_records(namespace,key,data) VALUES($1,$2,$3::jsonb) ON CONFLICT(namespace,key) DO UPDATE SET data=excluded.data",
+        [namespace, key, JSON.stringify(value)],
+      ),
+    ]);
+    return value;
+  }
+  async deleteRecord(namespace, key) {
+    await this.initialize();
+    await this.sql.transaction([
+      this.sql.query("SELECT pg_advisory_xact_lock($1)", [ADVISORY_LOCK]),
+      this.sql.query(
+        "DELETE FROM souvenirs_catalog_records WHERE namespace=$1 AND key=$2",
+        [namespace, key],
+      ),
+    ]);
+  }
+  async getContactSettings() {
+    return (await this.getRecord("settings", "publicContact")) || null;
+  }
+  async searchUsage(provider, now = Date.now()) {
+    const month = new Date(now).toISOString().slice(0, 7);
+    return (
+      (await this.getRecord("searchUsage", provider + ":" + month)) || {
+        provider,
+        month,
+        used: 0,
+      }
+    );
+  }
+  async listSupplierChecks(id) {
+    return (await this.getRecord("checks", id)) || [];
+  }
+  async listAlternatives(id) {
+    return (await this.getRecord("alternatives", id)) || [];
+  }
+  async getDraft(id) {
+    return typeof id === "string" && id
+      ? this.getRecord("drafts", id)
+      : null;
+  }
+  async listPendingImports() {
+    return (await this.listNamespace("drafts"))
+      .filter((draft) => draft.status === "preview")
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+      .map(importSummary);
+  }
+  async listDrafts() {
+    return (await this.listNamespace("drafts")).sort((a, b) =>
+      (b.createdAt || "").localeCompare(a.createdAt || ""),
+    );
+  }
+  async listQueuedImports() {
+    return (await this.listNamespace("drafts"))
+      .filter((draft) => draft.status === "queued")
+      .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""))
+      .map((draft) => ({
+        id: draft.id,
+        sourceUrl: draft.sourceUrl,
+        status: "queued",
+        attempts: draft.attempts || 0,
+        lastError: draft.lastError || null,
+        failedAt: draft.failedAt || null,
+        createdAt: draft.createdAt,
+      }));
+  }
+  async getSession(hash) {
+    return this.getRecord("sessions", hash);
+  }
+  async saveSession(hash, session) {
+    return this.saveRecord("sessions", hash, session);
+  }
+  async deleteSession(hash) {
+    return this.deleteRecord("sessions", hash);
+  }
+  async loginAttempt(key, now = Date.now()) {
+    const current = await this.getRecord("attempts", key);
+    const value =
+      current && current.until > now
+        ? current
+        : { count: 0, until: now + 15 * 60 * 1000 };
+    if (value.count >= 10) return false;
+    value.count++;
+    await this.saveRecord("attempts", key, value);
+    return true;
+  }
+  async listRuns() {
+    return (await this.listNamespace("runs")).sort((a, b) =>
+      b.startedAt.localeCompare(a.startedAt),
+    );
+  }
   async mutate(change) {
     await this.initialize();
     const rows = await this.sql.query(

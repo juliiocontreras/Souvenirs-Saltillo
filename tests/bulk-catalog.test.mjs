@@ -101,3 +101,19 @@ test("Postgres bulk import upserts only the chunk without reading full state", a
     false,
   );
 });
+
+test("Postgres session and run reads do not read full catalog state", async () => {
+  const fake = new FakeNeonSql();
+  const repository = new PostgresCatalogRepository(fake);
+  await repository.saveSession("hash", { expiresAt: Date.now() + 1000 });
+  assert.equal((await repository.getSession("hash")).expiresAt > Date.now(), true);
+  assert.deepEqual(await repository.listRuns(), []);
+  assert.deepEqual(await repository.listPendingImports(), []);
+  const queries = fake.batches.flat().map((query) => query.text);
+  assert.equal(
+    queries.some((text) =>
+      text.startsWith("SELECT namespace,key,data FROM souvenirs_catalog_records"),
+    ),
+    false,
+  );
+});
