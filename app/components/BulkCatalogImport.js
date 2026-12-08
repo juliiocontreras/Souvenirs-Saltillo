@@ -4,15 +4,36 @@ import { useState } from "react";
 const CHUNK_SIZE = 200;
 
 async function postChunk(payload) {
-  const response = await fetch("/api/supplier/import/bulk", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const result = await response.json();
-  if (!response.ok)
-    throw new Error(result.error || "No se pudo importar el lote.");
-  return result;
+  let lastError;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const response = await fetch("/api/supplier/import/bulk", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const text = await response.text();
+      let result = null;
+      try {
+        result = JSON.parse(text);
+      } catch {}
+      if (response.ok && result) return result;
+      lastError = new Error(
+        result?.error ||
+          `El servidor respondió HTTP ${response.status} sin un resultado válido.`,
+      );
+      if (response.status < 500 && result) throw lastError;
+    } catch (error) {
+      lastError = error;
+      if (error.message && !/HTTP 5|fetch|network/i.test(error.message))
+        throw error;
+    }
+    if (attempt < 3)
+      await new Promise((resolve) =>
+        setTimeout(resolve, 1000 * 2 ** attempt),
+      );
+  }
+  throw lastError || new Error("No se pudo importar el lote.");
 }
 
 async function postCatalog(payload) {
@@ -101,7 +122,7 @@ export default function BulkCatalogImport({ onImported }) {
       setMessage(
         `${label} importado: ${totals.imported} productos (${totals.published} publicados, ${totals.drafts} borradores, ${totals.skipped} omitidos${failedBatches ? `, ${failedBatches} lotes fallidos` : ""}).`,
       );
-      await onImported?.();
+      await onImported?.().catch(() => {});
     } catch (failure) {
       setError(failure.message || "No se pudo importar el catálogo.");
     } finally {
@@ -131,22 +152,30 @@ export default function BulkCatalogImport({ onImported }) {
         drafts: 0,
         skipped: 0,
       };
+      let failedChunks = 0;
       for (let start = 0; start < products.length; start += CHUNK_SIZE) {
         const chunk = products.slice(start, start + CHUNK_SIZE);
         setMessage(
           `Importando ${Math.min(start + chunk.length, products.length)} de ${products.length}…`,
         );
-        const result = await postChunk({
-          sourceName: data.sourceName || "Proveedor",
-          pricing: data.pricing || {},
-          products: chunk,
-        });
+        let result;
+        try {
+          result = await postChunk({
+            sourceName: data.sourceName || "Proveedor",
+            pricing: data.pricing || {},
+            products: chunk,
+          });
+        } catch {
+          failedChunks++;
+          totals.skipped += chunk.length;
+          continue;
+        }
         for (const key of Object.keys(totals)) totals[key] += result[key] || 0;
       }
       setMessage(
-        `Importación terminada: ${totals.imported} productos (${totals.published} publicados, ${totals.drafts} borradores, ${totals.skipped} omitidos).`,
+        `Importación terminada: ${totals.imported} productos (${totals.published} publicados, ${totals.drafts} borradores, ${totals.skipped} omitidos${failedChunks ? `, ${failedChunks} lotes fallidos` : ""}).`,
       );
-      await onImported?.();
+      await onImported?.().catch(() => {});
     } catch (failure) {
       setError(failure.message || "No se pudo importar el archivo.");
     } finally {
