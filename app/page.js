@@ -2,14 +2,20 @@ import { catalogRepository } from "../lib/catalog-store.mjs";
 import Storefront from "./components/Storefront";
 import { readStoreFilters } from "../packages/core/storefront.mjs";
 import { contactSettings } from "../lib/contact-settings.mjs";
+import { publicProductsPage } from "../lib/catalog-page.mjs";
 import "./storefront-fonts.css";
 import "./storefront.css";
 export const dynamic = "force-dynamic";
 export default async function Home({ searchParams }) {
+  const initialFilters = readStoreFilters(await searchParams);
   let products = [],
+    total = 0,
     unavailable = false;
   try {
-    products = await catalogRepository.listPublicProducts();
+    ({ products, total } = await publicProductsPage(
+      catalogRepository,
+      initialFilters,
+    ));
   } catch {
     unavailable = true;
   }
@@ -22,9 +28,10 @@ export default async function Home({ searchParams }) {
   return (
     <Storefront
       products={products}
+      total={total}
       unavailable={unavailable}
       whatsappNumber={whatsappNumber}
-      initialFilters={readStoreFilters(await searchParams)}
+      initialFilters={initialFilters}
     />
   );
 }

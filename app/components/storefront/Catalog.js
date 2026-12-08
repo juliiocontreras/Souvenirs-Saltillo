@@ -18,6 +18,9 @@ import {
 export default function Catalog({
   products,
   filtered,
+  total = filtered.length,
+  loading = false,
+  onLoadMore,
   unavailable,
   whatsappNumber,
   onQuote,
@@ -34,22 +37,14 @@ export default function Catalog({
   onAddToCart,
   searchRef,
 }) {
-  const pendingCategory =
-    !unavailable &&
-    (!products.length ||
-      (category !== "Todos" &&
-        !selectStoreProducts(products, { category, subcategory }).length));
+  const pendingCategory = !unavailable && !loading && total === 0 && !query;
   const whatsappUrl = whatsappContactUrl(whatsappNumber, {
     category,
     subcategory,
   });
   const [menuOpen, setMenuOpen] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(48);
   const menuRef = useRef(null);
-  useEffect(() => {
-    setVisibleCount(48);
-  }, [category, subcategory, query, sort]);
-  const visibleProducts = filtered.slice(0, visibleCount);
+  const visibleProducts = filtered;
   useEffect(() => {
     if (!menuOpen) return;
     function closeOutside(event) {
@@ -224,9 +219,11 @@ export default function Catalog({
         aria-live="polite"
         aria-atomic="true"
       >
-        {products.length > 0
-          ? `${filtered.length} ${filtered.length === 1 ? "detalle" : "detalles"}${category !== "Todos" ? " · " + category : ""}${subcategory ? " · " + subcategory : ""}${filtered.length > visibleProducts.length ? ` · mostrando ${visibleProducts.length}` : ""}`
-          : ""}
+        {total > 0
+          ? `${total} ${total === 1 ? "detalle" : "detalles"}${category !== "Todos" ? " · " + category : ""}${subcategory ? " · " + subcategory : ""}${total > visibleProducts.length ? ` · mostrando ${visibleProducts.length}` : ""}`
+          : loading
+            ? "Cargando detalles…"
+            : ""}
       </div>
       {!filtered.length && (
         <div
@@ -234,14 +231,14 @@ export default function Catalog({
           role={unavailable ? "alert" : undefined}
         >
           {!pendingCategory && (
-            <Icon name={products.length ? "search" : "gift"} size={52} />
+            <Icon name={total ? "search" : "gift"} size={52} />
           )}
           <h3>
             {pendingCategory
               ? "Próximamente"
               : unavailable
                 ? "El catálogo estará de vuelta"
-                : products.length
+                : total
                   ? "Ese detalle aún no aparece"
                   : "Lo bonito está por llegar"}
           </h3>
@@ -250,7 +247,7 @@ export default function Catalog({
               "Estamos trabajando para brindarte estas opciones de souvenir"
             ) : unavailable ? (
               "No pudimos cargar los detalles en este momento. Inténtalo de nuevo en unos minutos."
-            ) : products.length ? (
+            ) : total ? (
               "Prueba otro nombre o explora una categoría diferente."
             ) : (
               <>
@@ -286,7 +283,7 @@ export default function Catalog({
             >
               Volver a intentar <Icon name="arrow" size={19} />
             </button>
-          ) : products.length ? (
+          ) : total ? (
             <button type="button" className="sf-inline-link" onClick={onReset}>
               Ver todos los detalles <Icon name="arrow" size={19} />
             </button>
@@ -364,13 +361,14 @@ export default function Catalog({
           })}
         </div>
       )}
-      {filtered.length > visibleProducts.length && (
+      {filtered.length < total && (
         <button
           type="button"
           className="sf-button sf-button-outline sf-load-more"
-          onClick={() => setVisibleCount((value) => value + 48)}
+          disabled={loading}
+          onClick={onLoadMore}
         >
-          Ver más detalles
+          {loading ? "Cargando…" : "Ver más detalles"}
         </button>
       )}
     </section>

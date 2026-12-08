@@ -30,7 +30,8 @@ import QuoteAssistant from "./storefront/QuoteAssistant";
 import Icon from "./storefront/Icons";
 
 export default function Storefront({
-  products,
+  products: initialProducts,
+  total: initialTotal = initialProducts.length,
   unavailable,
   whatsappNumber = "",
   initialFilters = readStoreFilters(),
@@ -110,14 +111,84 @@ export default function Storefront({
       );
   }
   const searchRef = useRef(null);
+  const [items, setItems] = useState(initialProducts);
+  const [total, setTotal] = useState(initialTotal);
+  const [loading, setLoading] = useState(false);
+  const [cartProducts, setCartProducts] = useState([]);
   const validSort =
-    sort.startsWith("price-") && !canSortByPrice(products) ? "recent" : sort;
-  const filtered = selectStoreProducts(products, {
-    category,
-    subcategory,
-    query,
-    sort: validSort,
-  });
+    sort.startsWith("price-") && !canSortByPrice(items) ? "recent" : sort;
+  const filtered = items;
+  const firstFilters = useRef(true);
+  useEffect(() => {
+    if (firstFilters.current) {
+      firstFilters.current = false;
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({ limit: "48", offset: "0" });
+        if (category !== "Todos") params.set("categoria", category);
+        if (subcategory) params.set("subcategoria", subcategory);
+        if (query) params.set("q", query);
+        if (validSort !== "recent") params.set("orden", validSort);
+        const response = await fetch(`/api/products?${params}`, {
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "catalog");
+        setItems(result.products);
+        setTotal(result.total);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setItems([]);
+          setTotal(0);
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [category, subcategory, query, validSort]);
+  async function loadMore() {
+    if (loading || items.length >= total) return;
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({
+        limit: "48",
+        offset: String(items.length),
+      });
+      if (category !== "Todos") params.set("categoria", category);
+      if (subcategory) params.set("subcategoria", subcategory);
+      if (query) params.set("q", query);
+      if (validSort !== "recent") params.set("orden", validSort);
+      const response = await fetch(`/api/products?${params}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "catalog");
+      setItems((current) => [...current, ...result.products]);
+      setTotal(result.total);
+    } catch {
+      // Se conserva lo ya cargado; el botón permite reintentar.
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => {
+    const known = new Set([...items, ...cartProducts].map((item) => item.id));
+    const missing = cart.map((line) => line.id).filter((id) => !known.has(id));
+    if (!missing.length) return;
+    fetch(`/api/products?ids=${missing.map(encodeURIComponent).join(",")}`)
+      .then((response) => response.json())
+      .then((result) => {
+        if (Array.isArray(result.products))
+          setCartProducts((current) => [...current, ...result.products]);
+      })
+      .catch(() => {});
+  }, [cart, items, cartProducts]);
   useEffect(() => {
     const url = new URL(window.location.href);
     category === "Todos"
@@ -187,8 +258,11 @@ export default function Storefront({
         <Hero onCategory={navigateCategory} />
         <Collections onCategory={navigateCategory} />
         <Catalog
-          products={products}
+          products={items}
           filtered={filtered}
+          total={total}
+          loading={loading}
+          onLoadMore={loadMore}
           unavailable={unavailable}
           whatsappNumber={whatsappNumber}
           onQuote={() => openQuote()}
@@ -232,7 +306,7 @@ export default function Storefront({
       <QuoteAssistant
         open={quoteOpen}
         onClose={closeQuote}
-        products={products}
+        products={items}
         context={quoteContext}
         onCategory={navigateCategory}
       />
@@ -259,7 +333,7 @@ export default function Storefront({
       <Cart
         open={cartOpen}
         cart={cart}
-        products={products}
+        products={[...items, ...cartProducts]}
         onClose={() => setCartOpen(false)}
         onSetQuantity={(id, qty) => {
           try {
