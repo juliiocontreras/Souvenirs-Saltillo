@@ -1,3 +1,29 @@
+# Estado de producción — 15 de diciembre de 2026
+
+## Migración de Neon a Cloudflare D1 (tienda caída y restaurada)
+
+- El 2026-12-15 la tienda quedó sin catálogo: `/api/products` respondía 503
+  porque Neon devolvió error 402 (cuota gratuita superada). Decisión de
+  Julio: migrar directo a D1 gratis aunque pedidos y cotizaciones
+  históricos quedaran inaccesibles en Neon suspendido.
+- Persistencia ahora en Cloudflare D1 (binding `DB`, repositorios en
+  `packages/core/d1-repository.mjs`; selección en `lib/store-backend.mjs`:
+  D1 manda si existe el binding, `DATABASE_URL`/archivo quedan como
+  fallback local). `DATABASE_URL` sigue configurado pero ya no se usa.
+- La cuenta ya tenía 10/10 bases D1 del plan gratuito, así que las tablas
+  `souvenirs_*` viven por ahora en la D1 `mailflare`
+  (86d7909b-10ec-43d4-b974-280dda158f78), prácticamente vacía. Pendiente:
+  mover a una base dedicada cuando se libere un slot o se pague plan.
+- Catálogo reconstruido desde los JSON locales de importación masiva:
+  4,596 registros (4,301 publicados de Promocionales API, 295 borradores:
+  292 de Enlace sin precios + 3 de API). Pedidos, cotizaciones, sesiones y
+  fotos manuales de Neon NO se migraron (inaccesibles); las tablas nuevas
+  arrancaron vacías, sin datos inventados. El borrador previo sin status
+  tampoco existe ya.
+- Neon quedó suspendido por cuota con los datos históricos inaccesibles
+  hasta que la cuota se renueve o se pague plan; si eso pasa, se puede
+  exportar y reconciliar pedidos/cotizaciones.
+
 # Estado de producción — 14 de noviembre de 2026
 
 ## Migración a Cloudflare (en curso, sin corte todavía)

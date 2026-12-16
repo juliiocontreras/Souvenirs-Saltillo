@@ -8,6 +8,19 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // Persistencia en Cloudflare D1 (migración 2026-12-15: Neon suspendió
+  // la base por cuota gratuita, error 402). La cuenta ya tenía 10/10
+  // bases D1 del plan gratuito, así que las tablas souvenirs_* viven por
+  // ahora en la D1 "mailflare" (prácticamente vacía); mover a una base
+  // dedicada cuando Julio libere un slot o pase a plan pagado. Con el
+  // binding DB presente, DATABASE_URL deja de usarse (fallback local).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mailflare",
+      "database_id": "86d7909b-10ec-43d4-b974-280dda158f78"
+    }
+  ],
   // Variables NO secretas. Los secretos (DATABASE_URL, ADMIN_PASSWORD,
   // AUTH_SECRET, MONITOR_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
   // SEARCH_API_KEY) van con `wrangler secret put` o en el dashboard de

@@ -40,7 +40,16 @@ variables no secretas van en `vars` de `wrangler.jsonc`; los secretos
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SEARCH_API_KEY`) solo con
 `wrangler secret put` o en el dashboard, nunca en el repo.
 
-- **Base de datos:** la misma Neon (`DATABASE_URL` sin cambios), con el
+- **Base de datos (desde 2026-12-15):** Cloudflare D1, binding `DB` en
+  `wrangler.jsonc`, repositorios en `packages/core/d1-repository.mjs` y
+  selección en `lib/store-backend.mjs` (D1 manda si existe el binding;
+  `DATABASE_URL`/archivo son fallback local). Neon suspendió la base por
+  cuota gratuita (402) y Julio decidió migrar directo a D1; los datos
+  históricos de Neon quedaron inaccesibles. La cuenta tenía 10/10 bases
+  D1 gratuitas, así que las tablas `souvenirs_*` viven en la D1
+  `mailflare` hasta liberar un slot o pagar plan. El párrafo siguiente
+  describe el backend Postgres anterior, que sigue como fallback:
+  la misma Neon (`DATABASE_URL` sin cambios), con el
   driver HTTP `@neondatabase/serverless` en vez de `pg` (TCP). Sin pool ni
   sesiones. Las escrituras del catálogo usan una transacción por lotes con
   `pg_advisory_xact_lock` y SIN guarda optimista: se probaron 4 formas de

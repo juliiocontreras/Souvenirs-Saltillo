@@ -7,6 +7,8 @@
 export function toBytes(value) {
   if (value == null) return null;
   if (value instanceof Uint8Array) return value;
+  // Cloudflare D1 devuelve las columnas BLOB como ArrayBuffer.
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
   if (typeof value === "string") {
     if (value.startsWith("\\x")) {
       const hex = value.slice(2);
