@@ -27,6 +27,9 @@ const heroSlides = [
     alt: "Persona ofreciendo una caja de regalo con listón oliva y una bolsa de tela con sol dorado.",
     width: 2736,
     height: 912,
+    // La caja va a la izquierda del modelo; sin esto el recorte móvil
+    // (95% en CSS) la deja pegada al borde izquierdo del cuadro.
+    position: "72% 47%",
   },
 ];
 export function Hero({ onCategory }) {
@@ -71,6 +74,11 @@ export function Hero({ onCategory }) {
               alt={slide.alt}
               width={slide.width}
               height={slide.height}
+              style={
+                slide.position
+                  ? { objectPosition: slide.position }
+                  : undefined
+              }
               fetchPriority={slideIndex === 0 ? "high" : undefined}
               loading={slideIndex === 0 ? undefined : "lazy"}
               aria-hidden={slideIndex === index ? undefined : true}
