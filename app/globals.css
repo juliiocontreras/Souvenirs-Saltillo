@@ -817,3 +817,7 @@ details pre { border-radius: 12px; background: var(--cream); }
   .side { padding: 14px; }
   .side nav a { padding: 8px 12px; }
 }
+
+/* Ritmo sin huecos 2026-12-19: login sin aire muerto arriba. */
+.login { margin: 5vh auto; }
+@media (max-width: 720px) { .login { margin: 3vh auto; } }

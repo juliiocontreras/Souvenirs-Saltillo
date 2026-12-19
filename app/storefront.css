@@ -2424,3 +2424,41 @@
 .sf-product-detail > * { min-width: 0; }
 .sf-detail-copy .sf-price-note, .sf-detail-description { overflow-wrap: anywhere; }
 .storefront .sf-dialog { overflow-x: hidden; }
+
+/* ===== Ritmo sin huecos 2026-12-19 =====
+   Julio: «hay espacios en blanco injustificados». Se recorta el aire muerto
+   entre secciones y dentro de tarjetas conservando el respiro boutique:
+   ritmo parejo, no apretado. Medido antes: home 14,639 px (390) / 8,929 (1440). */
+.sf-hero-inner { min-height: 470px; padding-block: 40px; }
+.sf-benefits-inner { padding-block: 22px 2px; }
+.sf-collections { padding: 30px 0 18px; }
+.sf-collection-grid { margin-top: 20px; }
+.sf-catalog { padding-block: 28px 12px; }
+.sf-product-grid { gap: 22px 20px; padding: 20px 0 28px; }
+.sf-load-more { margin-bottom: 28px; }
+.sf-personal-inner { min-height: 262px; padding-block: 28px; }
+.sf-about { padding-block: 36px 30px; }
+.sf-footer { padding-block: 28px 12px; margin-top: 12px; }
+.sf-footer-main { padding-bottom: 18px; }
+@media (max-width: 720px) {
+  .sf-hero-inner { min-height: 0; padding-block: 26px 16px; }
+  .storefront .sf-hero h1 { margin-bottom: 14px; }
+  .sf-hero-actions { margin-top: 18px; }
+  .sf-hero-note { margin-top: 14px; }
+  .sf-hero-slides { height: 232px; }
+  .sf-benefits-inner { padding-block: 18px 0; gap: 10px; }
+  .sf-collections { padding-block: 24px 14px; }
+  .sf-collection-grid { margin-top: 18px; }
+  .sf-collection h3 { min-height: 34px; margin-top: 10px; }
+  .sf-catalog { padding-top: 24px; }
+  .sf-catalog-heading { gap: 14px; }
+  .sf-product-grid { gap: 14px 12px; padding: 16px 0 22px; }
+  .sf-product-copy { padding: 11px var(--page-text-inset) 13px; }
+  .storefront .sf-add-button { padding-top: 9px; }
+  .sf-personal-inner { padding-block: 26px 18px; }
+  .sf-personal-photo { height: 210px; }
+  .sf-about { padding-block: 30px 26px; }
+  .sf-footer { padding-top: 24px; }
+  .sf-footer-main { gap: 16px; padding-bottom: 14px; }
+  .sf-footer-brand { padding-bottom: 8px; }
+}
