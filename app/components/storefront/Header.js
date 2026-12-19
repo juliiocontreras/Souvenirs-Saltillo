@@ -75,14 +75,6 @@ export default function Header({
           className={"sf-navigation" + (menuOpen ? " is-open" : "")}
           aria-label="Navegación principal"
         >
-          <a
-            className="sf-nav-home"
-            href="/"
-            aria-current="page"
-            onClick={closeMenus}
-          >
-            Inicio
-          </a>
           <details
             className="sf-occasions sf-catalog-menu"
             ref={catalog}
@@ -154,32 +146,8 @@ export default function Header({
               </a>
             </div>
           </details>
-          <a
-            href={categoryHref("Personalizados")}
-            onClick={(event) => choose(event, "Personalizados")}
-          >
-            Personalizados
-          </a>
           <a href="#nosotros" onClick={closeMenus}>
             Nosotros
-          </a>
-          <a
-            href="#cotizar"
-            onClick={(event) => {
-              if (
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey ||
-                event.button !== 0
-              )
-                return;
-              event.preventDefault();
-              closeMenus();
-              onQuote();
-            }}
-          >
-            Cotizar
           </a>
         </nav>
         <div className="sf-header-actions">

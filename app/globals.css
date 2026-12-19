@@ -770,3 +770,50 @@ details pre {
 @media (max-width: 640px) {
   .pending-imports li { align-items: stretch; flex-direction: column; }
 }
+
+/* ===== Upgrade de diseño 2026-12-19: login y panel en la misma dirección
+   que la tienda (crema, oliva, tinta; Cormorant + DM Sans cuando la fuente
+   de la tienda está cargada, con respaldo del sistema). ===== */
+:root {
+  --ink: #25271f;
+  --olive: #464d35;
+  --cream: #f7f5ef;
+  --paper: #fefdfb;
+  --line: #e3e0d3;
+  color: var(--ink);
+  background: var(--cream);
+  font-family: "DM Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+}
+body { background: radial-gradient(1000px 440px at 85% -140px, #efe9db 0%, transparent 60%), var(--cream); color: var(--ink); }
+button { color: var(--ink); -webkit-appearance: none; appearance: none; }
+.btn { background: var(--olive); color: #fffdf8; border-radius: 999px; padding: 12px 22px; box-shadow: 0 10px 24px #464d3526; }
+.btn:hover:not(:disabled) { background: #363e27; color: #fffdf8; }
+.btn.ghost { background: var(--paper); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.btn.ghost:hover:not(:disabled) { background: var(--cream); color: var(--ink); }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 8px 24px #25271f0f; padding: 24px; }
+input, select, textarea { border: 1px solid #cfcaba; border-radius: 12px; background: var(--paper); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--olive); outline-offset: 3px; }
+.eyebrow { color: var(--olive); }
+.badge { background: #f3eee5; color: #5c4a1e; }
+.badge.good { background: #e7ecdd; color: #3d4a2c; }
+.login { max-width: 440px; }
+.login .card { padding: 34px 32px; box-shadow: 0 18px 45px #25271f14; }
+.login h1 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 38px; letter-spacing: -0.02em; }
+.password-toggle { color: var(--olive); }
+.shell { max-width: 1280px; padding: 32px 28px; }
+.admin { grid-template-columns: 232px minmax(0, 1fr); gap: 26px; }
+.side { border-radius: 20px; padding: 22px 18px; }
+.side nav { gap: 2px; }
+.side nav a { padding: 10px 12px; border-radius: 999px; font-weight: 600; color: var(--ink); }
+.side nav a:hover { background: var(--cream); }
+.metric { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 38px; color: var(--olive); }
+.section-heading h1, .section-heading h2 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; letter-spacing: -0.02em; }
+.notice { border-radius: 14px; }
+details pre { border-radius: 12px; background: var(--cream); }
+@media (max-width: 720px) {
+  .shell { padding: 20px 16px; }
+  .card { border-radius: 18px; padding: 20px 18px; }
+  .login .card { padding: 28px 22px; }
+  .side { padding: 14px; }
+  .side nav a { padding: 8px 12px; }
+}

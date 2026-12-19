@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import Icon, { Wordmark } from "./Icons";
 import { categoryHref } from "../../../packages/core/storefront.mjs";
-import { PRODUCT_CATEGORY_NAMES } from "../../../packages/core/categories.mjs";
 import { whatsappContactUrl } from "../../../packages/core/contact.mjs";
 const heroSlides = [
   {
@@ -310,7 +309,7 @@ export function Footer({ onCategory, onFaq, whatsappNumber = "" }) {
           <nav aria-label="Explora la tienda">
             <h3>Explora</h3>
             <div className="sf-footer-links">
-              {["Todos", ...PRODUCT_CATEGORY_NAMES].map((category) => (
+              {["Todos", "Regalos", "Personalizados", "Empresas y eventos"].map((category) => (
                 <a
                   key={category}
                   href={categoryHref(category)}
@@ -323,7 +322,6 @@ export function Footer({ onCategory, onFaq, whatsappNumber = "" }) {
           </nav>
           <nav aria-label="Información para tu visita">
             <h3>Tu visita</h3>
-            <a href="#nosotros">Nosotros</a>
             <button type="button" className="sf-footer-link" onClick={onFaq}>
               Preguntas frecuentes
             </button>
@@ -343,7 +341,6 @@ export function Footer({ onCategory, onFaq, whatsappNumber = "" }) {
             <a href="mailto:contacto@suvenirssaltillo.shop">
               contacto@suvenirssaltillo.shop
             </a>
-            <a href="/login">Acceso a tienda</a>
           </div>
         </div>
         <div className="sf-footer-bottom">

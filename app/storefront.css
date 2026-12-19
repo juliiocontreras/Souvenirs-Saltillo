@@ -2259,3 +2259,168 @@
     padding-top: 40px;
   }
 }
+
+/* ===== Upgrade de diseño 2026-12-19 =====
+   Una sola dirección: boutique editorial moderna sobre la marca de siempre
+   (blanco cálido, crema, oliva, tinta; Cormorant + DM Sans). Tarjetas con
+   radio amplio y sombra suave, botones píldora, header translúcido y texto
+   de página arrancando en la línea del texto interior de las tarjetas
+   (--page-text-inset = padding interior de la tarjeta de producto). */
+.storefront {
+  --sf-radius: 20px;
+  --sf-radius-sm: 14px;
+  --sf-shadow: 0 18px 45px #25271f14;
+  --sf-shadow-sm: 0 8px 24px #25271f0f;
+  --page-text-inset: 18px;
+  background:
+    radial-gradient(1100px 480px at 85% -120px, #f3eee5 0%, transparent 60%),
+    var(--sf-white);
+}
+.storefront button { color: var(--sf-ink); -webkit-appearance: none; appearance: none; }
+.storefront .sf-button, .storefront .sf-quote-launcher { color: #fffdf8; }
+.storefront .sf-button-outline { color: var(--sf-ink); }
+
+/* Header */
+.sf-header {
+  background: #fefdfbd9;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 1px 0 #25271f14, 0 12px 32px #25271f08;
+}
+.sf-announcement { min-height: 32px; font-size: 15px; letter-spacing: 0.04em; }
+.sf-nav-row { min-height: 88px; }
+.sf-logo { width: 228px; }
+.sf-navigation > a, .sf-occasions > summary { font-size: 14.5px; font-weight: 550; }
+.sf-occasion-menu, .sf-catalog-dropdown, .sf-category-panel {
+  border-radius: var(--sf-radius-sm);
+  box-shadow: var(--sf-shadow);
+  padding: 10px;
+}
+.sf-occasion-menu a, .sf-catalog-dropdown a, .sf-category-panel button { border-radius: 10px; }
+.storefront .sf-icon-button { border-radius: 50%; color: var(--sf-ink); }
+.storefront .sf-icon-button:hover { background: #464d3514; }
+
+/* Hero */
+.sf-hero { background: #f3eee5; }
+.sf-hero-inner { min-height: 540px; }
+.storefront .sf-hero h1 { font-size: clamp(64px, 6.4vw, 92px); }
+.sf-hero-copy > p { font-size: 17.5px; color: #3f4237; }
+.storefront .sf-button {
+  border-radius: 999px;
+  padding: 13px 30px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px #464d3526;
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.storefront .sf-button:hover { transform: translateY(-1px); box-shadow: 0 14px 30px #464d3533; }
+.storefront .sf-button-outline { box-shadow: none; background: #fefdfb99; }
+.sf-hero-note { letter-spacing: 0.02em; }
+.sf-hero-arrow { backdrop-filter: blur(6px); }
+.sf-hero-dot { height: 6px; border-radius: 999px; }
+
+/* Beneficios y colecciones */
+.sf-benefits { background: transparent; border-bottom: 0; }
+.sf-benefits-inner { padding-block: 30px 6px; }
+.sf-benefits-inner > div { border-right: 0; }
+.sf-benefits strong { font-size: 22px; }
+.sf-benefits small { font-size: 12.5px; }
+.sf-collections { background: transparent; padding: 44px 0 30px; }
+.sf-collection-image { border-radius: var(--sf-radius); width: min(100%, 320px); aspect-ratio: 4/3.4; box-shadow: var(--sf-shadow-sm); }
+.sf-collection { text-align: left; align-items: flex-start; padding-inline: var(--page-text-inset); }
+.sf-collection h3 { font-size: 27px; }
+.sf-collection > span { font-weight: 600; }
+
+/* Catálogo: texto de página en la línea del texto interior de la tarjeta */
+.sf-catalog { padding-block: 40px 16px; }
+.sf-catalog-heading, .sf-catalog-status, .sf-catalog-context, .sf-subcategory-filter {
+  padding-inline: var(--page-text-inset);
+}
+.sf-catalog-toolbar { margin-inline: var(--page-text-inset); }
+.storefront .sf-catalog h2 { font-size: clamp(38px, 4vw, 54px); }
+.sf-search { border-radius: 999px; padding-inline: 18px; background: var(--sf-white); box-shadow: var(--sf-shadow-sm); }
+.sf-category-menu-button { font-size: 13px; font-weight: 600; padding-inline: 4px; }
+.storefront .sf-sort select, .storefront .sf-category-picker select {
+  border-radius: 999px; background: var(--sf-white); font-size: 12.5px;
+}
+.sf-product-grid { gap: 26px 22px; padding: 26px 0 40px; }
+.sf-product {
+  background: var(--sf-white);
+  border: 1px solid #e7e4d8;
+  border-radius: var(--sf-radius);
+  overflow: hidden;
+  box-shadow: var(--sf-shadow-sm);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  display: flex; flex-direction: column;
+}
+.sf-product:hover { transform: translateY(-3px); box-shadow: var(--sf-shadow); }
+.sf-product-cover { background: linear-gradient(160deg, #faf7f0, var(--sf-cream)); }
+.sf-product-personal { border-radius: 999px; padding: 5px 10px; font-weight: 600; }
+.sf-product-copy { padding: 16px var(--page-text-inset) 18px; display: flex; flex-direction: column; flex: 1; }
+.sf-product-category { text-transform: uppercase; letter-spacing: 0.08em; font-size: 9.5px; font-weight: 600; }
+.storefront .sf-product h3 { font-size: 15px; font-weight: 600; line-height: 1.45; }
+.sf-product-price { font-size: 16px; font-weight: 700; color: var(--sf-olive); }
+.sf-price-note { font-size: 10.5px; }
+.storefront .sf-add-button { margin-top: auto; padding-top: 12px; width: 100%; }
+.sf-load-more { margin-bottom: 44px; }
+.sf-catalog-empty {
+  background: var(--sf-cream); border: 1px dashed #cfc9b8;
+  border-radius: var(--sf-radius); margin: 26px var(--page-text-inset) 40px;
+}
+
+/* Personalización y nosotros */
+.sf-personal { border-radius: var(--sf-radius); margin-inline: auto; width: min(1280px, calc(100% - 112px)); }
+.sf-about { padding-block: 52px 44px; }
+.sf-about p { max-width: 760px; font-size: 15px; }
+
+/* Diálogos, ficha, carrito, cotización */
+.storefront .sf-dialog { border-radius: 24px; border: 0; box-shadow: 0 30px 90px #1b201a33; }
+.sf-dialog-content { padding: 40px; }
+.sf-detail-image { border-radius: var(--sf-radius); overflow: hidden; }
+.storefront .sf-detail-copy h2 { font-size: 42px; line-height: 1.08; }
+.sf-detail-price { font-size: 23px; font-weight: 700; color: var(--sf-olive); }
+.sf-image-thumbnails > button { border-radius: 12px; }
+.sf-cart-thumb { border-radius: 14px; }
+.sf-cart-qty { border-radius: 999px; padding-inline: 4px; }
+.sf-order-summary { border-radius: var(--sf-radius-sm); }
+.sf-quote-launcher { border-radius: 999px; padding: 14px 24px; font-weight: 600; box-shadow: 0 16px 36px #464d3540; }
+.storefront .sf-quote-dialog { border-radius: 24px; border: 0; box-shadow: 0 24px 70px #25271f33; }
+.storefront .sf-quote-body input, .storefront .sf-quote-body textarea, .storefront .sf-quote-body select { border-radius: 12px; }
+.sf-quote-context { border-radius: var(--sf-radius-sm); }
+
+/* Pie */
+.sf-footer { padding-block: 34px 14px; margin-top: 20px; }
+.sf-footer-main { padding-bottom: 24px; }
+.sf-footer h3 { font-size: 21px; margin-bottom: 10px; }
+.sf-footer-links { grid-template-columns: 1fr; gap: 2px; }
+.sf-footer-main nav > a, .sf-footer-main > div:last-child > a, .storefront .sf-footer-link { min-height: 30px; display: flex; align-items: center; }
+
+@media (max-width: 1040px) {
+  .sf-personal { width: calc(100% - 64px); }
+  .sf-nav-row { min-height: 76px; }
+  .sf-navigation.is-open { border-radius: 0 0 24px 24px; box-shadow: var(--sf-shadow); }
+}
+@media (max-width: 720px) {
+  .storefront { --page-text-inset: 16px; }
+  .sf-announcement { font-size: 12.5px; min-height: 28px; }
+  .sf-nav-row { min-height: 68px; }
+  .sf-logo { width: clamp(142px, 44vw, 178px); }
+  .sf-hero-inner { padding-block: 34px 20px; }
+  .sf-hero-slides { height: 260px; }
+  .sf-benefits-inner { padding-block: 22px 2px; gap: 14px; }
+  .sf-collections { padding-block: 34px 22px; }
+  .sf-collection { padding-inline: 0; align-items: center; text-align: center; }
+  .sf-collection-image { aspect-ratio: 1; border-radius: 18px; }
+  .sf-catalog { padding-top: 32px; }
+  .sf-product-grid { gap: 18px 14px; }
+  .sf-product-copy { padding: 13px var(--page-text-inset) 15px; }
+  .storefront .sf-product h3 { font-size: 13.5px; }
+  .sf-product-price { font-size: 14px; }
+  .sf-personal { width: calc(100% - 40px); }
+  .sf-dialog-content { padding: 30px 20px 24px; }
+  .storefront .sf-dialog { border-radius: 20px; }
+  .sf-quote-launcher { border-radius: 50%; }
+  .sf-footer-main { gap: 24px; }
+}
+.sf-product-detail > * { min-width: 0; }
+.sf-detail-copy .sf-price-note, .sf-detail-description { overflow-wrap: anywhere; }
+.storefront .sf-dialog { overflow-x: hidden; }
