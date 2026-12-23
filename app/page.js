@@ -5,7 +5,11 @@ import { contactSettings } from "../lib/contact-settings.mjs";
 import { publicProductsPage } from "../lib/catalog-page.mjs";
 import "./storefront-fonts.css";
 import "./storefront.css";
+import { storefrontMetadata } from "../lib/seo.mjs";
 export const dynamic = "force-dynamic";
+export async function generateMetadata({ searchParams }) {
+  return storefrontMetadata(readStoreFilters(await searchParams));
+}
 export default async function Home({ searchParams }) {
   const initialFilters = readStoreFilters(await searchParams);
   let products = [],
