@@ -158,21 +158,21 @@ export function Hero({ onCategory }) {
       <div className="sf-benefits" aria-label="Detalles de nuestra tienda">
         <div className="sf-container sf-benefits-inner">
           <div>
-            <Icon name="gift" size={39} />
+            <Icon name="gift" size={34} />
             <span>
               <strong>Detalles con intención</strong>
               <small>Regalos que transmiten lo que sientes.</small>
             </span>
           </div>
           <div>
-            <Icon name="pencil" size={39} />
+            <Icon name="pencil" size={34} />
             <span>
               <strong>Personalización a tu estilo</strong>
               <small>Convierte tus ideas en algo único.</small>
             </span>
           </div>
           <div>
-            <Icon name="sprig" size={39} />
+            <Icon name="sprig" size={34} />
             <span>
               <strong>Para cada ocasión</strong>
               <small>Cumpleaños, bodas, eventos y más.</small>
@@ -235,7 +235,7 @@ export function Collections({ onCategory }) {
               </div>
               <h3>{item.category}</h3>
               <span>
-                Explorar <Icon name="arrow" size={19} />
+                Explorar <Icon name="arrow" size={16} />
               </span>
             </a>
           ))}

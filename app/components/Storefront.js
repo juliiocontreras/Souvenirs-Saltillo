@@ -300,7 +300,7 @@ export default function Storefront({
         aria-haspopup="dialog"
         aria-label="Cotiza tu idea"
       >
-        <Icon name="chat" size={24} className="sf-quote-launcher-icon" />
+        <Icon name="chat" size={22} className="sf-quote-launcher-icon" />
         <span className="sf-quote-launcher-text">Cotiza tu idea</span>
       </button>
       <QuoteAssistant

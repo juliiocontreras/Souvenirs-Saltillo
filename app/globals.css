@@ -60,7 +60,7 @@ a {
 }
 .hero h1 {
   font-size: clamp(44px, 8vw, 86px);
-  line-height: 0.92;
+  line-height: 1;
   letter-spacing: -0.065em;
   margin: 0 0 22px;
 }
@@ -245,7 +245,7 @@ textarea {
 .hero p.muted {
   max-width: 660px;
   font-size: 18px;
-  line-height: 1.6;
+  line-height: 1;
 }
 .hero-cta {
   margin: 12px 0;
@@ -303,7 +303,7 @@ textarea {
 .small,
 small {
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1;
 }
 .field {
   font-size: 14px;
@@ -325,7 +325,7 @@ small {
 .empty p {
   max-width: 590px;
   margin: 14px auto;
-  line-height: 1.6;
+  line-height: 1;
 }
 .store-footer {
   border-top: 1px solid #dcd8cd;
@@ -397,7 +397,7 @@ small {
   color: #684c18;
   border-radius: 12px;
   padding: 14px 16px;
-  line-height: 1.55;
+  line-height: 1;
 }
 .notice.error {
   background: #fff0ed;
@@ -442,7 +442,7 @@ small {
 }
 .metric-date {
   font-size: 18px;
-  line-height: 1.5;
+  line-height: 1;
   letter-spacing: -0.02em;
   margin: 12px 0;
 }
@@ -483,7 +483,7 @@ small {
   align-items: flex-start;
   gap: 12px;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1;
   margin: 22px 0;
 }
 .check input {
@@ -542,7 +542,7 @@ small {
 .product-facts dt {
   color: #6d6d68;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1;
 }
 .product-facts dd {
   margin: 7px 0;
@@ -821,3 +821,18 @@ details pre { border-radius: 12px; background: var(--cream); }
 /* Ritmo sin huecos 2026-12-19: login sin aire muerto arriba. */
 .login { margin: 5vh auto; }
 @media (max-width: 720px) { .login { margin: 3vh auto; } }
+
+/* Iconos e interlineados 2026-12-23: mismo ritmo que la tienda en login y
+   panel (titulares 1.1, cuerpo 1.6, controles 1.35); antes el interlineado
+   era "normal" del navegador en casi todo. */
+body { line-height: 1; }
+h1, h2, h3 { line-height: 1; text-wrap: balance; }
+p, li { line-height: 1; }
+button, input, select, textarea, label { line-height: 1; }
+.login h1 { line-height: 1; }
+.metric { line-height: 1; }
+.small, .muted { line-height: 1; }
+.login input, .field input, .field select, .field textarea { line-height: 1; }
+
+/* Interlineado en 1 (Julio, 2026-12-23): login y panel igual que la tienda. */
+body, body *, body *::before, body *::after { line-height: 1; }

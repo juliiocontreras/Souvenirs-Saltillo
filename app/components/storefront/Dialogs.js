@@ -19,7 +19,7 @@ export function ProductImage({ src, alt, ...props }) {
     />
   ) : (
     <span className="sf-image-fallback">
-      <Icon name="gift" size={44} />
+      <Icon name="gift" size={40} />
       <span>Imagen no disponible</span>
     </span>
   );
@@ -116,7 +116,7 @@ export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
           )}
           {product.personalizationSupported && (
             <p className="sf-personalizable">
-              <Icon name="pencil" size={17} />
+              <Icon name="pencil" size={16} />
               Este detalle se puede personalizar
             </p>
           )}
@@ -125,7 +125,7 @@ export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
               "Pronto compartiremos más detalles de este artículo."}
           </p>
           <div className="sf-delivery-note">
-            <Icon name="gift" size={25} />
+            <Icon name="gift" size={22} />
             <div>
               <strong>{deliveryLabel(product)}</strong>
               <p>
@@ -168,7 +168,7 @@ export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
               </div>
             )}
             <button type="button" className="sf-button sf-button-outline" onClick={onQuote}>
-              Cotizar este artículo <Icon name="arrow" size={18} />
+              Cotizar este artículo <Icon name="arrow" size={16} />
             </button>
             <p>Cuéntanos la cantidad, el diseño y la fecha que necesitas.</p>
           </div>

@@ -1,4 +1,4 @@
-export default function Icon({ name, size = 24, ...props }) {
+export default function Icon({ name, size = 22, ...props }) {
   const paths = {
     search: (
       <>
@@ -61,7 +61,8 @@ export default function Icon({ name, size = 24, ...props }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.4"
+      strokeWidth="1.5"
+      vectorEffect="non-scaling-stroke"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

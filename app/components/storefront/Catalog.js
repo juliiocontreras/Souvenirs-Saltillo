@@ -79,7 +79,7 @@ export default function Catalog({
           </h2>
         </div>
         <div className="sf-search">
-          <Icon name="search" size={19} />
+          <Icon name="search" size={18} />
           <input
             id="product-search"
             ref={searchRef}
@@ -100,7 +100,7 @@ export default function Catalog({
                 searchRef.current?.focus();
               }}
             >
-              <Icon name="close" size={15} />
+              <Icon name="close" size={14} />
             </button>
           )}
         </div>
@@ -231,7 +231,7 @@ export default function Catalog({
           role={unavailable ? "alert" : undefined}
         >
           {!pendingCategory && (
-            <Icon name={total ? "search" : "gift"} size={52} />
+            <Icon name={total ? "search" : "gift"} size={40} />
           )}
           <h3>
             {pendingCategory
@@ -267,7 +267,7 @@ export default function Catalog({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Consultar por WhatsApp <Icon name="arrow" size={18} />
+                  Consultar por WhatsApp <Icon name="arrow" size={16} />
                 </a>
               ) : (
                 <button type="button" className="sf-button" onClick={onQuote}>
@@ -281,15 +281,15 @@ export default function Catalog({
               className="sf-inline-link"
               onClick={() => window.location.reload()}
             >
-              Volver a intentar <Icon name="arrow" size={19} />
+              Volver a intentar <Icon name="arrow" size={16} />
             </button>
           ) : total ? (
             <button type="button" className="sf-inline-link" onClick={onReset}>
-              Ver todos los detalles <Icon name="arrow" size={19} />
+              Ver todos los detalles <Icon name="arrow" size={16} />
             </button>
           ) : (
             <a href="#categorias" className="sf-inline-link">
-              Explorar nuestras categorías <Icon name="arrow" size={19} />
+              Explorar nuestras categorías <Icon name="arrow" size={16} />
             </a>
           )}
         </div>

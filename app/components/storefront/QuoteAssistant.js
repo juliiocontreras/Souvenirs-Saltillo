@@ -303,7 +303,7 @@ export default function QuoteAssistant({
                     : step === 3
                       ? "Enviar solicitud"
                       : "Continuar"}
-                  <Icon name="arrow" size={18} />
+                  <Icon name="arrow" size={16} />
                 </button>
               </div>
               <p className="sf-quote-note">

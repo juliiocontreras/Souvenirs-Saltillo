@@ -97,7 +97,7 @@ export default function Cart({
         <h2 id="cart-title">Carrito</h2>
         {!lines.length && (
           <div className="sf-cart-empty">
-            <Icon name="cart" size={52} />
+            <Icon name="cart" size={40} />
             <p>Tu carrito está vacío.</p>
             <p className="sf-muted">
               Explora el catálogo y agrega los detalles que te gusten.
@@ -181,7 +181,7 @@ export default function Cart({
                         aria-label={"Quitar del carrito"}
                         onClick={() => onRemove(line.id)}
                       >
-                        <Icon name="trash" size={18} />
+                        <Icon name="trash" size={16} />
                       </button>
                     </div>
                   </li>

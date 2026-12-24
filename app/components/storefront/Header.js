@@ -84,7 +84,7 @@ export default function Header({
             }}
           >
             <summary>
-              Catálogo <Icon name="chevron" size={13} />
+              Catálogo <Icon name="chevron" size={14} />
             </summary>
             <nav
               className="sf-catalog-dropdown"
@@ -120,7 +120,7 @@ export default function Header({
             }}
           >
             <summary>
-              Ocasiones <Icon name="chevron" size={13} />
+              Ocasiones <Icon name="chevron" size={14} />
             </summary>
             <div className="sf-occasion-menu">
               <a
