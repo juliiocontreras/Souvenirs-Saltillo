@@ -836,3 +836,15 @@ button, input, select, textarea, label { line-height: 1; }
 
 /* Interlineado en 1 (Julio, 2026-12-23): login y panel igual que la tienda. */
 body, body *, body *::before, body *::after { line-height: 1; }
+
+/* Distribución de textos + interlineado 1.2 (Julio, 2026-12-23): login y
+   panel con el mismo ritmo que la tienda, sustituye el interlineado en 1. */
+body, body *, body *::before, body *::after { line-height: 1.2 !important; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; max-width: 68ch; }
+.login .card { display: flex; flex-direction: column; gap: 14px; }
+.login .card > * { margin: 0 !important; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > * { margin: 0 !important; }
+.section-heading { display: flex; flex-direction: column; gap: 8px; }
+.section-heading > * { margin: 0 !important; }

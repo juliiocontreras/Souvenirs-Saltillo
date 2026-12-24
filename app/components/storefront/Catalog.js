@@ -336,9 +336,16 @@ export default function Catalog({
                 <p className="sf-product-price">{publicPriceLabel(product)}</p>
                 {product.pricingNote && (
                   <p className="sf-price-note">
-                    {product.minQuantity && product.maxQuantity
-                      ? `${product.minQuantity}–${product.maxQuantity} piezas · impresión aparte`
-                      : product.pricingNote}
+                    {product.minQuantity && product.maxQuantity ? (
+                      <>
+                        <span>
+                          {product.minQuantity}–{product.maxQuantity} piezas
+                        </span>
+                        <span>Impresión aparte</span>
+                      </>
+                    ) : (
+                      product.pricingNote
+                    )}
                   </p>
                 )}
                 <p className="sf-product-delivery">{deliveryLabel(product)}</p>

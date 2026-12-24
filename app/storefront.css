@@ -2572,3 +2572,89 @@
   /* El flotante no tapa el cierre del pie en móvil. */
   .sf-footer { padding-bottom: 88px; }
 }
+
+/* Nota de precio en dos renglones (Julio, 2026-12-23: «"Impresion aparte"
+   que este abajo del numero de piezas»). Piezas arriba, impresión abajo;
+   interlineado en 1 y respiro por separación entre renglones. */
+.sf-price-note { display: flex; flex-direction: column; gap: 3px; }
+.sf-price-note > span { display: block; line-height: 1; }
+
+/* ===== Distribución de textos + interlineado 1.2 (Julio, 2026-12-23) =====
+   «Mejora la distribución de los textos» y «Sube interlineado a 1.2»:
+   sustituye el interlineado en 1. Orden de lectura parejo en todo el
+   sitio: titulares balanceados, párrafos con medida corta, texto de
+   página en la línea interior de las tarjetas y respiro por separación
+   entre bloques, reajustado para que el 1.2 no sature ni deje aire. */
+.storefront, .storefront *, .storefront *::before, .storefront *::after { line-height: 1.2 !important; }
+.storefront h1, .storefront h2, .storefront h3 { text-wrap: balance; }
+.storefront p { text-wrap: pretty; }
+
+/* Hero: una sola columna de lectura, separación pareja entre bloques. */
+.sf-hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.sf-hero-copy > * { margin: 0 !important; }
+.sf-hero-copy > p { max-width: 38ch; }
+.sf-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.sf-hero-note { letter-spacing: 0.01em; }
+
+/* Beneficios: icono y texto alineados arriba, título y bajada pegados. */
+.sf-benefits-inner > div { display: flex; align-items: flex-start; gap: 14px; text-align: left; }
+.sf-benefits strong { display: block; }
+.sf-benefits small { display: block; margin-top: 3px; max-width: 32ch; }
+
+/* Colecciones: encabezado a la izquierda en la línea interior de las
+   tarjetas (antes centrado, contra el resto del sitio) y texto de cada
+   colección alineado a esa misma línea también en móvil. */
+.sf-centered-heading { text-align: left; padding-inline: var(--page-text-inset); }
+.sf-centered-heading p { margin-top: 8px; max-width: 52ch; }
+.sf-collection { text-align: left; align-items: flex-start; }
+.sf-collection h3 { margin-top: 12px; }
+.sf-collection > span { margin-top: 6px; }
+
+/* Catálogo: encabezado con respiro parejo y tarjetas con precios
+   alineados entre sí (categoría y título reservan dos renglones a 1.2). */
+.sf-catalog-heading { align-items: flex-end; }
+.sf-catalog-heading > div:first-child { display: flex; flex-direction: column; gap: 8px; }
+.sf-catalog-heading > div:first-child > * { margin: 0 !important; }
+.sf-product-copy { gap: 6px; }
+.sf-product-category { min-height: 23px; }
+.storefront .sf-product h3 { min-height: 36px; }
+.sf-price-note { gap: 2px; }
+.sf-price-note > span { line-height: 1.2; }
+
+/* Personalización y nosotros: medida de lectura corta y bloques parejos. */
+.sf-personal-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.sf-personal-copy > * { margin: 0 !important; }
+.sf-personal-copy > p:not(.sf-eyebrow) { max-width: 48ch; }
+.sf-about { display: flex; flex-direction: column; gap: 14px; }
+.sf-about > * { margin: 0 !important; }
+.sf-about p { max-width: 68ch; }
+
+/* Ficha, carrito y cotización: jerarquía en columna con separación
+   pareja; la nota de precio conserva piezas arriba e impresión abajo. */
+.sf-detail-copy { display: flex; flex-direction: column; gap: 12px; }
+.sf-detail-copy > * { margin: 0 !important; }
+.sf-detail-description { max-width: 58ch; }
+.sf-cart-copy { display: flex; flex-direction: column; gap: 6px; }
+.sf-cart-copy > * { margin: 0 !important; }
+.sf-cart-summary { display: flex; flex-direction: column; gap: 8px; }
+.sf-cart-summary > * { margin: 0 !important; }
+.sf-quote-body p { max-width: 58ch; }
+.sf-quote-note { margin-top: 12px; }
+
+/* Pie: columnas con el mismo ritmo de separación. */
+.sf-footer-brand { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.sf-footer-brand > * { margin: 0 !important; }
+.sf-footer-brand p { max-width: 36ch; }
+.sf-footer h3 { margin-bottom: 12px; }
+
+@media (max-width: 720px) {
+  .sf-hero-copy { gap: 14px; }
+  .sf-benefits-inner { gap: 16px; }
+  .sf-collection { padding-inline: 0; }
+  .sf-collection h3 { min-height: 48px; margin-top: 10px; }
+  .sf-product-copy { gap: 5px; }
+  .storefront .sf-product h3 { min-height: 33px; }
+  .sf-personal-copy, .sf-about { gap: 12px; }
+  .sf-catalog-heading { flex-direction: column; align-items: stretch; gap: 14px; }
+  .sf-detail-copy { gap: 10px; }
+}

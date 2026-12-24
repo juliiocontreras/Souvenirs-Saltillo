@@ -113,7 +113,21 @@ export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
           <h2 id="product-dialog-title">{product.title}</h2>
           <p className="sf-detail-price">{publicPriceLabel(product)}</p>
           {product.pricingNote && (
-            <p className="sf-price-note">{product.pricingNote}</p>
+            <p className="sf-price-note">
+              {product.minQuantity &&
+              product.maxQuantity &&
+              /impresi[oó]n/i.test(product.pricingNote) ? (
+                <>
+                  <span>
+                    Precio por pieza en pedidos de {product.minQuantity} a{" "}
+                    {product.maxQuantity} piezas.
+                  </span>
+                  <span>La impresión se cotiza aparte.</span>
+                </>
+              ) : (
+                product.pricingNote
+              )}
+            </p>
           )}
           {product.personalizationSupported && (
             <p className="sf-personalizable">

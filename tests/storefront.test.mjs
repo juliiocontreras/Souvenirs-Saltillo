@@ -122,3 +122,38 @@ test("public labels keep missing amounts and delivery unknown instead of inventi
     "Entrega estimada: 1 día",
   );
 });
+test("price note puts pieces above printing on card and detail (Julio 2026-12-23)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const catalog = await readFile(
+    new URL("../app/components/storefront/Catalog.js", import.meta.url),
+    "utf8",
+  );
+  const dialogs = await readFile(
+    new URL("../app/components/storefront/Dialogs.js", import.meta.url),
+    "utf8",
+  );
+  const css = await readFile(
+    new URL("../app/storefront.css", import.meta.url),
+    "utf8",
+  );
+  assert.ok(
+    catalog.indexOf("piezas") < catalog.indexOf("<span>Impresión aparte</span>"),
+  );
+  assert.ok(!catalog.includes("piezas · impresión aparte"));
+  assert.ok(
+    dialogs.indexOf("piezas.") <
+      dialogs.indexOf("<span>La impresión se cotiza aparte.</span>"),
+  );
+  assert.match(css, /\.sf-price-note \{ gap: 2px; \}/);
+});
+
+test("text distribution and 1.2 line height across store, login and panel (Julio 2026-12-23)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../app/storefront.css", import.meta.url), "utf8");
+  const globals = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.storefront, \.storefront \*, \.storefront \*::before, \.storefront \*::after \{ line-height: 1\.2 !important; \}/);
+  assert.match(globals, /body, body \*, body \*::before, body \*::after \{ line-height: 1\.2 !important; \}/);
+  assert.match(css, /\.sf-centered-heading \{ text-align: left; padding-inline: var\(--page-text-inset\); \}/);
+  assert.match(css, /\.sf-hero-copy \{ display: flex; flex-direction: column; align-items: flex-start; gap: 16px; \}/);
+  assert.ok(!/text-align:\s*justify/.test(css + globals));
+});
