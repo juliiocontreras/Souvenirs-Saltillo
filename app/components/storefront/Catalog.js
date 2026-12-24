@@ -314,7 +314,8 @@ export default function Catalog({
                   src={product.images?.[0]}
                   alt={product.title}
                   width="400"
-                  height="440"
+                  height="400"
+                  variant="card"
                   loading="lazy"
                 />
                 {product.personalizationSupported && (

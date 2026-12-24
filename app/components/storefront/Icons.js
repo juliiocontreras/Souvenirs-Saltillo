@@ -84,12 +84,13 @@ export function Wordmark({ footer = false }) {
         className="sf-logo"
         src={
           footer
-            ? "/images/souvenirs-saltillo-logo-white.webp"
-            : "/images/souvenirs-saltillo-logo.webp"
+            ? "/images/souvenirs-saltillo-logo-white-500.webp"
+            : "/images/souvenirs-saltillo-logo-500.webp"
         }
         alt="Souvenirs Saltillo"
-        width={footer ? "2169" : "665"}
-        height={footer ? "725" : "221"}
+        width="500"
+        height="167"
+        decoding="async"
       />
     </a>
   );

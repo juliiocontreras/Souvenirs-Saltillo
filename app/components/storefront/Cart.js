@@ -124,6 +124,8 @@ export default function Cart({
                         alt=""
                         width="72"
                         height="72"
+                        variant="thumb"
+                        loading="lazy"
                       />
                     </div>
                     <div className="sf-cart-copy">

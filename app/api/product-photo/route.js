@@ -10,12 +10,21 @@ export async function GET(request) {
   if (!upstream) {
     return new Response("Foto no disponible.", { status: 404 });
   }
-  let response;
-  try {
-    response = await fetch(upstream, {
+  const fetchUpstream = (url) =>
+    fetch(url, {
       headers: { Accept: "image/*" },
       cf: { cacheEverything: true, cacheTtl: 31536000 },
     });
+  let response;
+  try {
+    response = await fetchUpstream(upstream);
+    // Tamaño chico (sm) pedido pero inexistente en el proveedor: caer al
+    // grande (lg) en vez de dejar la tarjeta sin foto.
+    if (!response.ok && upstream.pathname.startsWith("/catalogo/sm/")) {
+      const large = new URL(upstream);
+      large.pathname = large.pathname.replace("/catalogo/sm/", "/catalogo/lg/");
+      response = await fetchUpstream(large);
+    }
   } catch {
     return new Response("Foto no disponible.", { status: 502 });
   }

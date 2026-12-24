@@ -30,12 +30,23 @@ export default async function Home({ searchParams }) {
     // A settings outage must not publish a stale or unverified destination.
   }
   return (
-    <Storefront
+    <>
+      {/* Solo la primera foto del hero es crítica: precargarla con el
+          mismo srcset que usa la diapositiva evita duplicar la descarga. */}
+      <link
+        rel="preload"
+        as="image"
+        imageSrcSet="/images/backpack-hero-828.webp 828w, /images/backpack-hero-1600.webp 1600w"
+        imageSizes="100vw"
+        fetchPriority="high"
+      />
+      <Storefront
       products={products}
       total={total}
       unavailable={unavailable}
       whatsappNumber={whatsappNumber}
-      initialFilters={initialFilters}
-    />
+        initialFilters={initialFilters}
+      />
+    </>
   );
 }

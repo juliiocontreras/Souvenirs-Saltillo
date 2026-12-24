@@ -6,10 +6,11 @@ export default function Login() {
       <nav className="nav">
         <a className="brand" href="/" aria-label="Souvenirs Saltillo, inicio">
           <img
-            src="/images/souvenirs-saltillo-logo.webp"
+            src="/images/souvenirs-saltillo-logo-500.webp"
             alt="Souvenirs Saltillo"
-            width="665"
-            height="221"
+            width="500"
+            height="167"
+            decoding="async"
           />
         </a>
         <a className="text-link" href="/">

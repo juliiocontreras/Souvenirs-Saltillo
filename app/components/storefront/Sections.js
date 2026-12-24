@@ -5,25 +5,25 @@ import { categoryHref } from "../../../packages/core/storefront.mjs";
 import { whatsappContactUrl } from "../../../packages/core/contact.mjs";
 const heroSlides = [
   {
-    src: "/images/backpack-hero.webp",
+    src: "/images/backpack-hero",
     alt: "Mochila beige con correas verde olivo y un sol bordado en dorado.",
     width: 2172,
     height: 724,
   },
   {
-    src: "/images/hero-slide-mug.webp",
+    src: "/images/hero-slide-mug",
     alt: "Persona tomando de una taza beige con banda oliva y sol dorado.",
     width: 2736,
     height: 912,
   },
   {
-    src: "/images/hero-slide-tee.webp",
+    src: "/images/hero-slide-tee",
     alt: "Persona con playera crema bordada y gorra beige.",
     width: 2736,
     height: 912,
   },
   {
-    src: "/images/hero-slide-giftset.webp",
+    src: "/images/hero-slide-giftset",
     alt: "Persona ofreciendo una caja de regalo con listón oliva y una bolsa de tela con sol dorado.",
     width: 2736,
     height: 912,
@@ -34,6 +34,14 @@ const heroSlides = [
 ];
 export function Hero({ onCategory }) {
   const [index, setIndex] = useState(0);
+  // Solo la primera foto carga al abrir; las demás diapositivas entran
+  // cuando les toca (o 3 s antes de su turno), no las 4 de golpe: al estar
+  // apiladas en el hero, loading="lazy" no las frenaba.
+  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0]));
+  const markLoaded = (slideIndex) =>
+    setLoadedSlides((current) =>
+      current.has(slideIndex) ? current : new Set(current).add(slideIndex),
+    );
   const [paused, setPaused] = useState(false);
   const total = heroSlides.length;
   useEffect(() => {
@@ -48,7 +56,19 @@ export function Hero({ onCategory }) {
     }, 6000);
     return () => window.clearInterval(timer);
   }, [paused, total]);
-  const goTo = (next) => setIndex(((next % total) + total) % total);
+  const goTo = (next) => {
+    const target = ((next % total) + total) % total;
+    markLoaded(target);
+    setIndex(target);
+  };
+  useEffect(() => {
+    markLoaded(index);
+    const timer = window.setTimeout(
+      () => markLoaded((index + 1) % total),
+      3000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [index, total]);
   return (
     <>
       <section
@@ -70,8 +90,19 @@ export function Hero({ onCategory }) {
               className={
                 "sf-hero-photo" + (slideIndex === index ? " is-active" : "")
               }
-              src={slide.src}
+              src={
+                loadedSlides.has(slideIndex)
+                  ? slide.src + "-1600.webp"
+                  : undefined
+              }
+              srcSet={
+                loadedSlides.has(slideIndex)
+                  ? `${slide.src}-828.webp 828w, ${slide.src}-1600.webp 1600w`
+                  : undefined
+              }
+              sizes="100vw"
               alt={slide.alt}
+              decoding="async"
               width={slide.width}
               height={slide.height}
               style={
@@ -186,19 +217,19 @@ export function Hero({ onCategory }) {
 const collections = [
   {
     category: "Regalos",
-    image: "gifts-hero.webp",
+    image: "gifts-hero-580.webp",
     position: "78% 50%",
     description: "Regalos envueltos con listones verde olivo",
   },
   {
     category: "Personalizados",
-    image: "personalized-gifts.webp",
+    image: "personalized-gifts-580.webp",
     position: "76% 45%",
     description: "Caja de madera grabada y detalles para personalizar",
   },
   {
     category: "Empresas y eventos",
-    image: "corporate-gifts.webp",
+    image: "corporate-gifts-580.webp",
     position: "50% 50%",
     description: "Obsequios coordinados para equipos y celebraciones",
   },
@@ -230,6 +261,7 @@ export function Collections({ onCategory }) {
                   width="280"
                   height="280"
                   loading="lazy"
+                  decoding="async"
                   style={{ objectPosition: item.position }}
                 />
               </div>
@@ -253,11 +285,14 @@ export function Personalization({ onCategory, onQuote }) {
     >
       <img
         className="sf-personal-photo"
-        src="/images/personalized-gifts.webp"
+        src="/images/personalized-gifts-828.webp"
+        srcSet="/images/personalized-gifts-828.webp 828w, /images/personalized-gifts.webp 1586w"
+        sizes="100vw"
         alt="Caja de madera grabada, taza y bolsa de tela junto a un regalo con listón."
         width="1586"
         height="992"
         loading="lazy"
+        decoding="async"
       />
       <div className="sf-container sf-personal-inner">
         <div className="sf-personal-copy">

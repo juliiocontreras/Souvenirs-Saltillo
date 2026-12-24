@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  productImageSrcSet,
   proxiedProductImage,
   supplierImageUrl,
 } from "../packages/core/product-photo.mjs";
@@ -31,5 +32,27 @@ test("proxy de fotos: solo el S3 del proveedor, ruta de catálogo", () => {
   assert.equal(
     supplierImageUrl(ok + "?x=1#y")?.toString(),
     ok,
+  );
+});
+
+test("proxy de fotos: variante chica sm y srcset 380/800", () => {
+  const ok =
+    "https://promocionalesapi.s3.amazonaws.com/catalogo/lg/HER_89-1-6RQtd.jpg";
+  const sm =
+    "https://promocionalesapi.s3.amazonaws.com/catalogo/sm/HER_89-1-6RQtd.jpg";
+  assert.equal(
+    proxiedProductImage(ok, "sm"),
+    `/api/product-photo?src=${encodeURIComponent(sm)}`,
+  );
+  assert.equal(
+    productImageSrcSet(ok),
+    `/api/product-photo?src=${encodeURIComponent(sm)} 380w, ` +
+      `/api/product-photo?src=${encodeURIComponent(ok)} 800w`,
+  );
+  // Fuera de la lista blanca no hay variantes que ofrecer.
+  assert.equal(productImageSrcSet("/api/product-images/abc"), undefined);
+  assert.equal(
+    proxiedProductImage("/api/product-images/abc", "sm"),
+    "/api/product-images/abc",
   );
 });

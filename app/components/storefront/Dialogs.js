@@ -6,14 +6,29 @@ import {
   deliveryLabel,
   publicPriceLabel,
 } from "../../../packages/core/storefront.mjs";
-import { proxiedProductImage } from "../../../packages/core/product-photo.mjs";
-export function ProductImage({ src, alt, ...props }) {
+import {
+  productImageSrcSet,
+  proxiedProductImage,
+} from "../../../packages/core/product-photo.mjs";
+// variant: "card" (tarjeta ~170-300 px), "detail" (ficha ~560 px) o
+// "thumb" (miniatura). La tarjeta y la miniatura piden solo el tamaño
+// chico del proveedor (380 px, ~16 KB): con srcset, una pantalla retina
+// de escritorio elegía el grande (800 px) para mostrarlo a 300 px. La
+// ficha sí lleva srcset y elige según pantalla.
+const IMAGE_SIZES = {
+  card: "(max-width: 640px) 46vw, 300px",
+  detail: "(max-width: 640px) 92vw, 560px",
+};
+export function ProductImage({ src, alt, variant = "detail", ...props }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   return src && !failed ? (
     <img
-      src={proxiedProductImage(src)}
+      src={proxiedProductImage(src, variant === "detail" ? undefined : "sm")}
+      srcSet={variant === "detail" ? productImageSrcSet(src) : undefined}
+      sizes={IMAGE_SIZES[variant]}
       alt={alt}
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       {...props}
@@ -102,7 +117,7 @@ export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
                   aria-pressed={index === imageIndex}
                   onClick={() => setImageIndex(index)}
                 >
-                  <ProductImage src={src} alt="" width="60" height="60" />
+                  <ProductImage src={src} alt="" width="60" height="60" variant="thumb" loading="lazy" />
                 </button>
               ))}
             </div>
