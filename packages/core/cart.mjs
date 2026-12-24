@@ -4,7 +4,9 @@
 // servidor contra el catálogo publicado (ver packages/core/orders.mjs).
 export const CART_STORAGE_KEY = "souvenirs-cart-v1";
 export const MAX_CART_LINES = 50;
-export const MAX_QUANTITY = 99;
+// El precio del catálogo masivo se anuncia para 50-149 piezas: el tope del
+// carrito es 149 (antes 99, y no se podía comprar el rango anunciado).
+export const MAX_QUANTITY = 149;
 
 export function formatMxnCents(cents) {
   return new Intl.NumberFormat("es-MX", {
@@ -73,7 +75,7 @@ export function addToCart(cart, id, qty = 1) {
   if (typeof id !== "string" || !id.trim() || id.length > 128)
     throw new Error("Producto inválido.");
   if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QUANTITY)
-    throw new Error("La cantidad debe ser entre 1 y 99.");
+    throw new Error(`La cantidad debe ser entre 1 y ${MAX_QUANTITY}.`);
   const existing = lines.find((line) => line.id === id);
   if (existing) {
     existing.qty = Math.min(MAX_QUANTITY, existing.qty + qty);
@@ -87,7 +89,7 @@ export function addToCart(cart, id, qty = 1) {
 export function setCartQuantity(cart, id, qty) {
   const lines = parseCart(cart);
   if (!Number.isInteger(qty) || qty < 0 || qty > MAX_QUANTITY)
-    throw new Error("La cantidad debe ser entre 0 y 99.");
+    throw new Error(`La cantidad debe ser entre 0 y ${MAX_QUANTITY}.`);
   if (qty === 0) return lines.filter((line) => line.id !== id);
   const existing = lines.find((line) => line.id === id);
   if (!existing) throw new Error("Ese artículo no está en el carrito.");

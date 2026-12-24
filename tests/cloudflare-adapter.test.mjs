@@ -198,6 +198,7 @@ function sessionCompletedEvent() {
       object: {
         id: "cs_adapter_1",
         payment_intent: "pi_adapter_1",
+        payment_status: "paid",
         amount_total: 29950,
         currency: "mxn",
         customer_details: { name: "Cliente", email: "cliente@example.test" },

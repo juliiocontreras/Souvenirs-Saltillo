@@ -12,17 +12,17 @@ import {
   pesosToCents,
 } from "../packages/core/cart.mjs";
 
-test("cart adds lines, merges duplicates and caps quantity at 99", () => {
+test("cart adds lines, merges duplicates and caps quantity at 149", () => {
   assert.deepEqual(addToCart([], "p1"), [{ id: "p1", qty: 1 }]);
   assert.deepEqual(addToCart([{ id: "p1", qty: 2 }], "p1", 3), [
     { id: "p1", qty: 5 },
   ]);
-  assert.deepEqual(addToCart([{ id: "p1", qty: 98 }], "p1", 5), [
-    { id: "p1", qty: 99 },
+  assert.deepEqual(addToCart([{ id: "p1", qty: 148 }], "p1", 5), [
+    { id: "p1", qty: 149 },
   ]);
-  assert.deepEqual(addToCart([], "p1", 99), [{ id: "p1", qty: 99 }]);
+  assert.deepEqual(addToCart([], "p1", 149), [{ id: "p1", qty: 149 }]);
   assert.throws(() => addToCart([], "p1", 0), /cantidad/);
-  assert.throws(() => addToCart([], "p1", 100), /cantidad/);
+  assert.throws(() => addToCart([], "p1", 150), /cantidad/);
   assert.throws(() => addToCart([], "p1", 1.5), /cantidad/);
   assert.throws(() => addToCart([], "", 1), /inválido/);
 });
@@ -37,7 +37,11 @@ test("cart setQuantity updates and removes at zero", () => {
     { id: "p2", qty: 1 },
   ]);
   assert.deepEqual(setCartQuantity(cart, "p1", 0), [{ id: "p2", qty: 1 }]);
-  assert.throws(() => setCartQuantity(cart, "p1", 100), /cantidad/);
+  assert.deepEqual(setCartQuantity(cart, "p1", 149), [
+    { id: "p1", qty: 149 },
+    { id: "p2", qty: 1 },
+  ]);
+  assert.throws(() => setCartQuantity(cart, "p1", 150), /cantidad/);
   assert.throws(() => setCartQuantity(cart, "p3", 1), /no está en el carrito/);
 });
 

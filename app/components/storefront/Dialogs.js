@@ -80,6 +80,9 @@ export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
   const minQuantity = Number.isInteger(product.minQuantity)
     ? product.minQuantity
     : 1;
+  const maxQuantity = Number.isInteger(product.maxQuantity)
+    ? product.maxQuantity
+    : 149;
   const [quantity, setQuantity] = useState(minQuantity);
   const images = product.images || [];
   const purchasable =
@@ -182,8 +185,8 @@ export function ProductDialog({ product, onClose, onQuote, onAddToCart }) {
                   <button
                     type="button"
                     aria-label="Agregar una pieza"
-                    disabled={quantity >= 99}
-                    onClick={() => setQuantity((value) => Math.min(99, value + 1))}
+                    disabled={quantity >= maxQuantity}
+                    onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))}
                   >
                     +
                   </button>

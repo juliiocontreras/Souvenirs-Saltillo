@@ -103,6 +103,7 @@ export default function OrderList() {
               <p className="muted">
                 {order.customer?.name || "Cliente"} ·{" "}
                 {order.customer?.email || "sin correo"} ·{" "}
+                {order.customer?.phone || "sin teléfono"} ·{" "}
                 {deliveryLabel(order)}
               </p>
             </div>

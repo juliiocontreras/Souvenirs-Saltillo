@@ -13,7 +13,11 @@ export async function POST(request) {
     if (!/^https?:\/\//.test(origin))
       throw new ApiError("Origen público inválido.", 503);
     return NextResponse.json(
-      await createCheckoutSession({ items: body.items, origin }),
+      await createCheckoutSession({
+        items: body.items,
+        origin,
+        attemptId: body.attemptId,
+      }),
     );
   } catch (error) {
     return apiError(error);

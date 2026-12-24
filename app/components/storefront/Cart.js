@@ -31,10 +31,14 @@ export default function Cart({
   onRemove,
 }) {
   const ref = useRef(null),
+    // Un intento de compra por apertura: el servidor lo usa como llave de
+    // idempotencia, así un doble clic no crea dos sesiones de Stripe.
+    attemptRef = useRef(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   useEffect(() => {
     if (open) {
+      attemptRef.current = crypto.randomUUID();
       setError("");
       ref.current?.showModal();
       const previous = document.body.style.overflow;
@@ -59,7 +63,10 @@ export default function Cart({
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ items: available.map(({ id, qty }) => ({ id, qty })) }),
+        body: JSON.stringify({
+          items: available.map(({ id, qty }) => ({ id, qty })),
+          attemptId: attemptRef.current,
+        }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo iniciar el pago.");
@@ -161,7 +168,9 @@ export default function Cart({
                           type="button"
                           aria-label="Agregar una pieza"
                           disabled={
-                            price === null || line.qty >= MAX_QUANTITY
+                            price === null ||
+                            line.qty >=
+                              (line.product?.maxQuantity || MAX_QUANTITY)
                           }
                           onClick={() =>
                             onSetQuantity(line.id, line.qty + 1)

@@ -50,7 +50,7 @@ test("validateCartRequest rejects empty, malformed and duplicated carts", () => 
     [],
     "p1",
     [{ id: "p1", qty: 0 }],
-    [{ id: "p1", qty: 100 }],
+    [{ id: "p1", qty: 150 }],
     [{ id: "p1", qty: 1.5 }],
     [{ id: "", qty: 1 }],
     [{ qty: 1 }],
@@ -133,6 +133,22 @@ test("resolveCartItems enforces bulk minimum and maximum quantities", () => {
   assert.equal(
     resolveCartItems([{ id: "p-mug", qty: 50 }], [bulk])[0].quantity,
     50,
+  );
+  // El rango anunciado 50-149 se puede comprar completo.
+  assert.equal(
+    resolveCartItems([{ id: "p-mug", qty: 149 }], [bulk])[0].quantity,
+    149,
+  );
+  assert.throws(
+    () => resolveCartItems([{ id: "p-mug", qty: 150 }], [bulk]),
+    /máximo de 149/,
+  );
+  assert.deepEqual(validateCartRequest([{ id: "p-mug", qty: 149 }]), [
+    { id: "p-mug", qty: 149 },
+  ]);
+  assert.throws(
+    () => validateCartRequest([{ id: "p-mug", qty: 150 }]),
+    /inválidos/,
   );
 });
 
@@ -218,7 +234,11 @@ test("buildOrderFromSession snapshots the paid order", () => {
       payment_intent: "pi_test_1",
       amount_total: 74800,
       currency: "mxn",
-      customer_details: { name: "Cliente", email: "cliente@example.test" },
+      customer_details: {
+        name: "Cliente",
+        email: "cliente@example.test",
+        phone: "+52 844 000 0000",
+      },
       shipping_details: {
         name: "Cliente",
         address: { city: "Saltillo", country: "MX" },
@@ -242,6 +262,7 @@ test("buildOrderFromSession snapshots the paid order", () => {
   assert.equal(order.currency, "MXN");
   assert.equal(order.deliveryMethod, "shipping");
   assert.equal(order.customer.email, "cliente@example.test");
+  assert.equal(order.customer.phone, "+52 844 000 0000");
   assert.equal(order.items.length, 1);
   assert.ok(order.id);
   assert.ok(order.createdAt);
@@ -253,8 +274,9 @@ function mockStripe({ sessionUrl = "https://checkout.stripe.com/pay/test" } = {}
     calls,
     checkout: {
       sessions: {
-        create: async (params) => {
+        create: async (params, options) => {
           calls.push(params);
+          calls.options = options;
           return { id: "cs_test_123", url: sessionUrl };
         },
         list: async () => ({
@@ -376,13 +398,23 @@ test("webhook records a paid order and ignores a repeated delivery", async () =>
       object: {
         id: "cs_test_1",
         payment_intent: "pi_test_1",
+        payment_status: "paid",
         amount_total: 74900,
         currency: "mxn",
-        customer_details: { name: "Cliente", email: "cliente@example.test" },
+        customer_details: {
+          name: "Cliente",
+          email: "cliente@example.test",
+          phone: "+52 844 000 0000",
+        },
         shipping_details: null,
         shipping_cost: { amount_total: 15000 },
       },
     },
+  };
+  const notices = [];
+  const notifyOrder = async (order) => {
+    notices.push(order.id);
+    return { skipped: false, sent: ["admin", "customer"] };
   };
   const first = await handleStripeWebhook({
     rawBody: JSON.stringify(event),
@@ -390,6 +422,7 @@ test("webhook records a paid order and ignores a repeated delivery", async () =>
     stripe,
     orders,
     webhookSecret: "whsec_test",
+    notifyOrder,
   });
   assert.equal(first.duplicate, false);
   assert.ok(first.orderId);
@@ -400,14 +433,19 @@ test("webhook records a paid order and ignores a repeated delivery", async () =>
   assert.equal(saved[0].deliveryMethod, "shipping");
   assert.equal(saved[0].items[0].title, "Taza Saltillo");
   assert.equal(saved[0].items[0].unitPriceCents, 29950);
+  assert.equal(saved[0].customer.phone, "+52 844 000 0000");
+  assert.ok(saved[0].notifiedAt);
+  assert.equal(notices.length, 1);
   const second = await handleStripeWebhook({
     rawBody: JSON.stringify(event),
     signature: "valid-signature",
     stripe,
     orders,
     webhookSecret: "whsec_test",
+    notifyOrder,
   });
   assert.equal(second.duplicate, true);
+  assert.equal(notices.length, 1);
   assert.equal((await orders.listOrders()).length, 1);
 });
 
@@ -437,6 +475,7 @@ test("webhook retry with a new event id updates the same order", async () => {
   const session = {
     id: "cs_test_9",
     payment_intent: "pi_test_9",
+    payment_status: "paid",
     amount_total: 59900,
     currency: "mxn",
     customer_details: { name: "Cliente", email: "cliente@example.test" },
@@ -467,4 +506,74 @@ test("webhook retry with a new event id updates the same order", async () => {
   });
   assert.equal(first.orderId, second.orderId);
   assert.equal((await orders.listOrders()).length, 1);
+});
+
+test("webhook no marca pagado sin payment_status y el async sí crea el pedido", async () => {
+  const orders = new StateOrderRepository(new MemoryCatalogRepository()),
+    stripe = mockStripe();
+  const session = {
+    id: "cs_test_async",
+    payment_intent: "pi_test_async",
+    amount_total: 74900,
+    currency: "mxn",
+    customer_details: { name: "Cliente", email: "cliente@example.test" },
+    shipping_details: null,
+    shipping_cost: { amount_total: 0 },
+  };
+  const notices = [];
+  const notifyOrder = async () => {
+    notices.push(1);
+    return { skipped: false, sent: ["admin"] };
+  };
+  // Sesión completada pero pago asíncrono pendiente: sin pedido ni aviso.
+  await handleStripeWebhook({
+    rawBody: JSON.stringify({
+      id: "evt_pending",
+      type: "checkout.session.completed",
+      data: { object: { ...session, payment_status: "unpaid" } },
+    }),
+    signature: "valid-signature",
+    stripe,
+    orders,
+    webhookSecret: "whsec_test",
+    notifyOrder,
+  });
+  assert.deepEqual(await orders.listOrders(), []);
+  assert.equal(notices.length, 0);
+  // El pago asíncrono exitoso sí registra el pedido pagado y avisa.
+  const result = await handleStripeWebhook({
+    rawBody: JSON.stringify({
+      id: "evt_async_paid",
+      type: "checkout.session.async_payment_succeeded",
+      data: { object: { ...session, payment_status: "paid" } },
+    }),
+    signature: "valid-signature",
+    stripe,
+    orders,
+    webhookSecret: "whsec_test",
+    notifyOrder,
+  });
+  assert.ok(result.orderId);
+  const saved = await orders.listOrders();
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].status, "paid");
+  assert.equal(notices.length, 1);
+});
+
+test("idempotencia: mismo intento y carrito, misma llave; otro carrito, otra", async () => {
+  const repository = await catalogWith([mug]);
+  const keys = [];
+  for (const qty of [2, 2, 3]) {
+    const stripe = mockStripe();
+    await createCheckoutSession({
+      items: [{ id: "p-mug", qty }],
+      origin: "https://suvenirssaltillo.shop",
+      attemptId: "intento-1234",
+      repository,
+      stripe,
+    });
+    keys.push(stripe.calls.options.idempotencyKey);
+  }
+  assert.equal(keys[0], keys[1]);
+  assert.notEqual(keys[0], keys[2]);
 });

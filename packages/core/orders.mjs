@@ -2,7 +2,7 @@
 // publicado, construcción de la sesión de Checkout y del pedido que registra
 // el webhook. Sin dependencias de Next.js ni de la red: todo es testeable con
 // node --test y con un cliente de Stripe inyectado (ver lib/checkout-service.mjs).
-import { formatMxnCents, pesosToCents } from "./cart.mjs";
+import { formatMxnCents, pesosToCents, MAX_QUANTITY } from "./cart.mjs";
 
 export { formatMxnCents, pesosToCents };
 export const CURRENCY = "MXN";
@@ -56,7 +56,7 @@ function validRequestedLine(line) {
     line.id.length <= 128 &&
     Number.isInteger(line.qty) &&
     line.qty >= 1 &&
-    line.qty <= 99
+    line.qty <= MAX_QUANTITY
   );
 }
 
@@ -241,6 +241,9 @@ export function buildOrderFromSession(session, lineItems, existingId = null) {
     customer: {
       name: session?.customer_details?.name || null,
       email: session?.customer_details?.email || null,
+      // Checkout pide teléfono (phone_number_collection) para coordinar
+      // la recogida en Saltillo o la entrega.
+      phone: session?.customer_details?.phone || null,
     },
     shipping: session?.shipping_details
       ? {
