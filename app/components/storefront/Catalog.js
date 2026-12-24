@@ -220,7 +220,7 @@ export default function Catalog({
         aria-atomic="true"
       >
         {total > 0
-          ? `${total} ${total === 1 ? "detalle" : "detalles"}${category !== "Todos" ? " · " + category : ""}${subcategory ? " · " + subcategory : ""}${total > visibleProducts.length ? ` · mostrando ${visibleProducts.length}` : ""}`
+          ? `${total.toLocaleString("es-MX")} ${total === 1 ? "detalle" : "detalles"}${category !== "Todos" ? " · " + category : ""}${subcategory ? " · " + subcategory : ""}${query ? ` · “${query}”` : ""}${total > visibleProducts.length ? ` · mostrando ${visibleProducts.length}` : ""}`
           : loading
             ? "Cargando detalles…"
             : ""}
@@ -335,7 +335,11 @@ export default function Catalog({
                 </h3>
                 <p className="sf-product-price">{publicPriceLabel(product)}</p>
                 {product.pricingNote && (
-                  <p className="sf-price-note">{product.pricingNote}</p>
+                  <p className="sf-price-note">
+                    {product.minQuantity && product.maxQuantity
+                      ? `${product.minQuantity}–${product.maxQuantity} piezas · impresión aparte`
+                      : product.pricingNote}
+                  </p>
                 )}
                 <p className="sf-product-delivery">{deliveryLabel(product)}</p>
                 {purchasable ? (

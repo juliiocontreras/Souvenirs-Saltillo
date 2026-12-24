@@ -6,12 +6,13 @@ import {
   deliveryLabel,
   publicPriceLabel,
 } from "../../../packages/core/storefront.mjs";
+import { proxiedProductImage } from "../../../packages/core/product-photo.mjs";
 export function ProductImage({ src, alt, ...props }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   return src && !failed ? (
     <img
-      src={src}
+      src={proxiedProductImage(src)}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

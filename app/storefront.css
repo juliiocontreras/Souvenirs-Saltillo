@@ -2530,3 +2530,45 @@
   .sf-collection h3 { min-height: 40px; }
 }
 .sf-announcement { padding-block: 7px; }
+
+/* ===== Fotos, fichas y flotante 2026-12-23 =====
+   Julio (captura iPhone): «las fotos no aparecen, las fichas se ven
+   saturadisimas y las letras estan casi encima del boton de compra, el
+   boton de mensaje esta desalineado». Fotos: proxy propio con caché
+   (product-photo.mjs) y alt invisible mientras carga. Ficha: respiro por
+   separación entre bloques con el interlineado en 1 que pidió. Flotante:
+   margen parejo al borde, icono centrado, sin tapar el pie. */
+.sf-product-cover > img, .sf-detail-image img, .sf-cart-thumb img { color: transparent; }
+.sf-product-copy { gap: 7px; padding: 14px var(--page-text-inset) 16px; }
+.sf-product-copy > * { margin: 0 !important; }
+.sf-product-category { min-height: 19px; }
+.storefront .sf-product h3 { min-height: 30px; }
+.sf-price-note { font-size: 10.5px; }
+.storefront .sf-add-button {
+  margin-top: auto !important;
+  min-height: 46px;
+  padding: 12px 14px;
+  border-radius: 999px;
+}
+.sf-quote-launcher {
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .sf-product-copy { gap: 6px; padding: 12px var(--page-text-inset) 14px; }
+  .storefront .sf-product h3 { min-height: 27px; }
+  .sf-quote-launcher {
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 54px;
+    height: 54px;
+    padding: 0;
+  }
+  .sf-quote-launcher-icon { display: block; margin: auto; }
+  /* El flotante no tapa el cierre del pie en móvil. */
+  .sf-footer { padding-bottom: 88px; }
+}
